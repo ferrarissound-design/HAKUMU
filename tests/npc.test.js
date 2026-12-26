@@ -74,3 +74,39 @@ test('同じシードで再現できる',()=>{
  run(a,200);run(b,200)
  assert.deepEqual(a,b)
 })
+test('人物名や数字の置換なしで、状況への応答が千通り以上',()=>{
+ const g=setup()
+ const answers=new Set()
+ g.base.power=0;g.base.food=12;g.base.safety=40
+ g.meeting={topic:'外出禁止'}
+ for(const n of g.npcs){
+  n.hp=50;n.trust=75;n.hunger=n.thirst=42;n.feel.疲労=70;n.feel.悲しみ=42
+  for(let i=0;i<450;i++){
+   g.time=i%2?1350:240;g.weather=3+i%3
+   const old=n.said
+   const text=talk(g,n,'状況を聞く')
+   assert.notEqual(text,old)
+   answers.add(text.replace(/[0-9０-９]/g,''))
+  }
+ }
+ assert(answers.size>=1000, String(answers.size))
+})
+test('入店位置の正面が空き、近くに声をかけられる店長がいる',()=>{
+ const g=setup()
+ const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+ assert(d(g.npcs[0],g.p)<=31)
+ for(const a of g.npcs){
+  assert(canMove(a,a.x,a.y))
+  for(const b of [g.p,...g.npcs])if(a!==b)assert(d(a,b)>=28)
+ }
+})
+test('同行者の経路回復時も識別番号と職業を引き継ぐ',()=>{
+ const g=setup(),n=g.npcs[0]
+ Object.assign(g.p,{id:-1,job:'会社員',zone:18,x:20,y:20})
+ n.party=true
+ // 固定点のテスト用乱数で、周囲の候補がすべて場外になる状況を作る
+ g.rng=0
+ tickNPC(g,1/30,1/30*1.6)
+ assert.equal(n.id,0);assert.equal(n.job,'店長')
+ assert.equal(n.zone,18)
+})

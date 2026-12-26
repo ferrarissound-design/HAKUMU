@@ -1,10 +1,11 @@
 import {clamp,pick,log} from '../core/util.js'
 import {add,take,items} from '../story/items.js'
 import {affect,alive,remember} from './social.js'
+import {voices,concerns} from './voices.js'
 export const commands=['話しかける','状況を聞く','噂を聞く','励ます','説得する','謝罪する','質問する','物資を渡す','助けを求める','同行を依頼する','仕事を頼む','疑いを追及する','秘密を共有する','取引する']
 function context(g,n){
  const e=n.feel
- const options=[n.line,n.bio+'。']
+ const options=[n.line,n.bio+'。',voices[n.id][+g.started]]
  if(!g.started)options.push(n.hobby+'に使う物を見てたところ。')
  else {
   if(e.恐怖>35)options.push(n.fear+'のことが頭から離れない…。')
@@ -14,7 +15,7 @@ function context(g,n){
   if(g.base.water<22)options.push('水が足りない。今は一滴でも大事に。')
   if(g.base.food<22)options.push('配るものがなければ、みんな疑心暗鬼になる。')
   if(n.faction!=='無所属')options.push(n.faction+'の考え、どう思う？')
-  if(n.trust>58)options.push('ここだけの話、'+n.secret+'。')
+  if(n.trust>58)options.push('ここだけの話、'+n.secret+'。',voices[n.id][2])
   if(n.hp<72)options.push('傷口が熱い。薬、余ってないかな。')
   if(g.p.trust<30)options.push('みんなが見てるよ。言葉には気を付けて。')
   const recent=n.memory.at(-1)
@@ -36,7 +37,13 @@ export function talk(g,n,command,arg){
  function reply(){
   switch(command){
    case commands[0]:return pick(g,context(g,n).filter(s=>s!==n.said))
-   case commands[1]:return g.started?n.action+'のところ。'+pick(g,context(g,n)):'今日はいつもより人が多いね。'+n.line
+   case commands[1]:{
+    if(!g.started)return voices[n.id][0]+'　'+n.bio+'。'
+    const leads=[n.line,voices[n.id][1]]
+    if(n.trust>=55)leads.push(voices[n.id][2])
+    const lines=leads.flatMap(a=>concerns(g,n).map(b=>a+'　'+b))
+    return pick(g,lines.filter(s=>s!==n.said))
+   }
    case commands[2]:{
     const m=n.memory.findLast(m=>m.via.length>1||m.type==='death'||m.type==='theft')
     if(!m)return '聞いた話はないよ。'+pick(g,context(g,n))
@@ -115,7 +122,8 @@ export function talk(g,n,command,arg){
    default:return n.line
   }
  }
- n.said=reply()
+ if(!n.said&&command===commands[0])n.said=voices[n.id][+g.started]
+ else n.said=reply()
  if(available)n.cool[command]=g.time+120
  return n.said
 }

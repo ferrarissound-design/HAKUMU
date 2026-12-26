@@ -8,6 +8,14 @@ export {commands,talk} from './talk.js'
 
 const without='無所属'
 const origins=[1,3,1,2,2,1,4,8,3,5,4,9,6,7,1,3,8,7,9,7,7,6,6,7,15,5,4,8,1,9]
+// Keep the middle lane clear on entry. The manager is within interaction range.
+const arrivals=[[30,-6],[-61,-15],[141,21],[88,-20],[-127,14]]
+function arrival(c){
+ const section=origins[c.id],a=spawn(section)
+ const ordinal=origins.slice(0,c.id).filter(id=>id===section).length
+ const [dx,dy]=arrivals[ordinal]
+ return {zone:a.zone,x:a.x+dx,y:a.y+dy}
+}
 const emotions='怒り 恐怖 悲しみ 絶望 希望 安心 不信感 罪悪感 嫉妬 孤独感 感謝 緊張 疲労'.split(' ')
 const jobsAt={見張り:1,巡回:15,物資整理:10,物資の確保:8,修理:12,清掃:14,補強:1,治療:11}
 export const jobs=Object.keys(jobsAt)
@@ -19,7 +27,7 @@ function near(g,center){
   const x=center.x+Math.round((rand(g)-.5)*124),y=center.y+Math.round((rand(g)-.5)*55)
   if(canMove(center,x,y))return {zone:center.zone,x,y}
  }
- return center
+ return {zone:center.zone,x:center.x,y:center.y}
 }
 export function initNPC(g){
  g.p.faction=without
@@ -36,9 +44,9 @@ export function initNPC(g){
   feel.希望+=38;feel.安心+=36
   const stash=rand(g)<.1
   return {...c,traits:{...c.traits},secret:c.secret+(stash?'。…それと、予備の食事を持っています。':''),cache:+stash,
-   ...near(g,spawn(origins[c.id])),dir:'down',hp:100,hurt:0,attack:0,party:false,missing:false,aidReady:0,order:'ついてこい',
+   ...arrival(c),dir:c.id===0?'left':c.id===14?'up':'down',hp:100,hurt:0,attack:0,party:false,missing:false,aidReady:0,order:'ついてこい',
    moving:false,action:routine[c.id]||'買い物',reason:'いつもの午後',memory:[],scores:{},path:[],stage:'rest',
-   next:g.time+2+rand(g)*9,last:g.time,trust:Math.floor(35+rand(g)*22-g.difficulty*3),feel,relations,
+   next:g.time+(c.id===0?33:4)+rand(g)*13,last:g.time,trust:Math.floor(35+rand(g)*22-g.difficulty*3),feel,relations,
    faction:without,personal:false,met:false,cool:{},hunger:rand(g)*24,thirst:rand(g)*20}
  })
  caucus(g)
@@ -259,7 +267,7 @@ function step(g,n,dt){
  n.urgent=g.started
  if(!g.started){
   n.action=routine[n.id]||({19:'鬼ごっこ',20:'親子の会話'})[n.id]||'商品探し'
-  goal=pick(g,spots.filter(s=>s.area===origins[n.id]))
+  goal=pick(g,spots.filter(s=>s.area===origins[n.id]&&(n.x>spawn(s.area).x)===(s.x>spawn(s.area).x)))
  }else{
   const nearby=g.npcs.filter(b=>b!==n&&alive(b)&&dist(b,n)<130)
   pulse(g,n,g.time-n.last,nearby);n.last=g.time
