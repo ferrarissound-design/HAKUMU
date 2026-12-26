@@ -1,0 +1,30 @@
+name: HAKUMU regression
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run simulate
+      - run: git diff --exit-code docs/simulation.md
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run browser
+      - name: Play without debug controls
+        run: |
+          python3 -m http.server 3000 --bind 127.0.0.1 &
+          node tests/walk.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hakumu-captures
+          path: test-results/
