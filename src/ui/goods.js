@@ -1,5 +1,6 @@
+import {activeQuests} from '../story/quests.js'
 import {
- items,recipes,facilities,weight,capacity,store,withdraw,use,take,donate,craft,build,
+ items,recipes,facilities,weight,capacity,drop,store,withdraw,use,take,donate,craft,build,
  rest,objectives,archive,truth,ration
 } from '../story/index.js'
 import {areas} from '../world/index.js'
@@ -45,8 +46,8 @@ export function goods(ui,g,page){
   const amount=el('select','')
   for(let i=1;i<=count;i++)amount.append(new Option(i+'個',i))
   const qty=()=>Number(amount.value)
-  const discard=()=>panel('廃棄',[p(it.name+'を'+qty()+'個、捨てますか？'),
-    row(action('捨てる',()=>take(g,id,qty())?'廃棄した。':'所持数が足りません。',back,'accent'),btn('やめる',()=>detail(id,false,back)))
+  const discard=()=>panel('廃棄',[p(it.name+'を'+qty()+'個、捨てますか？　物音で反響獣を誘導できます。'),
+    row(action('捨てる',()=>drop(g,id,qty()),back,'accent'),btn('やめる',()=>detail(id,false,back)))
    ],()=>detail(id,false,back),'small')
   const equip=it.damage||it.armor
   const usable=Object.keys(it.fx).length>0
@@ -131,7 +132,7 @@ export function goods(ui,g,page){
  case '目的一覧':
   return panel(page,[sub('第'+day(g.time)+'日　'+clock(g.time)+'　'+weather[g.weather]+'　／　踏破 '+g.visited.length+'区画'),
    ...objectives(g).map((line,i)=>el('p','',sub('0'+(i+1)+'　'),line)),
-   nav('地図','収集資料')])
+   h('生存者の依頼'),activeQuests(g).length?activeQuests(g).map(p):sub('会話で「個人の依頼」を選んでください。'),nav('地図','収集資料')])
  case '収集資料':
   return panel(page,[meter('真相解明率 ％',truth(g)),sub('入手順　'+g.docs.length+' ／ 30'),
    g.docs.length?grid(2,...g.docs.map(a=>btn('',()=>panel(archive[a][0],[h(areas[a].name),p(archive[a][1])],reload),'',archive[a][0],sub('No.'+a)))):p('掲示板や書類を調べて記録しよう。')])

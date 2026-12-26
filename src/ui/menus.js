@@ -16,18 +16,18 @@ export function newGame(app,observer=false){
  const [diff,d]=field('難易度',1,difficulty)
  const [skip,s]=field('序章を省略',false)
  const [seed,v]=field('乱数シード','')
- const help=p(prologue[1]);d.onchange=()=>help.textContent=prologue[d.value]
+ const help=sub(prologue[1])
  panel(observer?'観察モード':'はじめから',[
   h('一九九八年 十月　霧ヶ瀬市'),
   observer?p('三十人の行く末を見届ける。移動で自由視点、人物を選ぶと追跡。'):p('休日の午後。妻と子供たちを家に残して、家の柱時計の電池を買いにきた。'),
-  !observer&&name,diff,sub(help.textContent),debug&&seed,!observer&&(app.book.skip||debug)&&skip,
+  !observer&&name,diff,help,debug&&seed,!observer&&(app.book.skip||debug)&&skip,
   h('操作'),p(observer?'一覧から一時停止、速度と追跡対象を変更できます。':app.mobile?'左で移動、右の「調査」で会話・探索。光る場所に近づこう。':'矢印・WASD　移動　／　E　会話・調査\nTab　メニュー　／　M　地図　／　Shift　走る'),
   btn(observer?'観察開始':'店に入る',()=>{
    const rng=debug&&v.value?Number(v.value)>>>0:crypto.getRandomValues(new Uint32Array(1))[0]
    app.begin(create({name:n.value.trim()||'ユウゴ',seed:rng||1,difficulty:+d.value,skip:s.checked,observer,debug}))
   },'accent')
  ],close,'small')
- d.onchange=()=>d.parentElement.nextElementSibling.textContent=prologue[d.value]
+ d.onchange=()=>help.textContent=prologue[d.value]
 }
 function settings(app){
  const s=app.settings
@@ -90,7 +90,7 @@ export function watchMenu(app){
  const g=app.g
  panel('観察モード',[sub(day(g.time)+'日目　'+clock(g.time)+'　生存 '+g.npcs.filter(n=>n.hp>0).length+' ／ 30　食料 '+Math.floor(g.base.food)+'　水 '+Math.floor(g.base.water)),
   row(...[0,1,5,10,30].map(x=>btn(x?'×'+x:'停止',()=>{app.speed=x;close()},x===app.speed?'accent':''))),
-  grid(3,...['生存者一覧','人物相関図','派閥勢力図','事件記録','設定',g.debug&&'デバッグ'].filter(Boolean).map(n=>btn(n,()=>ui.go(n)))),
+  grid(3,...['生存者一覧','人物相関図','派閥勢力図','拠点管理','会議','事件記録','設定',g.debug&&'デバッグ'].filter(Boolean).map(n=>btn(n,()=>ui.go(n)))),
   row(btn('自由カメラ',()=>{app.watch=null;close()}),btn('タイトルへ',app.title)),
   h('人物を追跡'),grid(3,g.npcs.map(n=>btn(n.name,()=>ui.follow(n),'',sub(n.action))))],close)
 }

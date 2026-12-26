@@ -28,7 +28,8 @@ export function talk(g,n,command,arg){
  if(!alive(n))return '返事がない。'
  n.met=true
  const e=n.feel,p=g.p,t=n.traits
- const willing=n.trust+p.negotiate*.35+p.trust*.12-e.恐怖*.32-e.不信感*.25>=40+g.difficulty*3
+ const influence=g.npcs.some(other=>other.party&&['説得','交渉'].includes(other.skill))?8:0
+ const willing=influence+n.trust+p.negotiate*.35+p.trust*.12-e.恐怖*.32-e.不信感*.25>=40+g.difficulty*3
  const change=(delta,text,effect={},imp=4)=>{
   n.trust=clamp(n.trust+delta)
   remember(g,n,text,[-1,n.id],effect,imp)
@@ -72,11 +73,6 @@ export function talk(g,n,command,arg){
     if(item.water)n.thirst=clamp(n.thirst-item.water)
     if(item.hp)n.hp=clamp(n.hp+item.hp)
     change(14,item.name+'を分けてくれた',{感謝:22,希望:7},7)
-    if(!n.personal&&n.trust>=55){
-     n.personal=true;g.base.morale=clamp(g.base.morale+5);p.trust=clamp(p.trust+3)
-     log(g,n.name+'の頼みに応えた「'+n.aim+'」','social')
-     return 'ついでにお願い。'+n.aim+'。 ── 二人で手を動かすうち、ぽつりと打ち明けられた。'+n.secret+'。'
-    }
     return item.name+'、ありがとう。この恩は忘れない。'
    }
    case commands[8]:

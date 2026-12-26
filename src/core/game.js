@@ -1,6 +1,6 @@
 import {initNPC,tickNPC,remember,killNPC} from '../npc/index.js'
 import {initStory,tickStory,search} from '../story/index.js'
-import {areas,areaAt,spawn,spots,exits,visible} from '../world/index.js'
+import {areas,areaAt,spawn,spots,exits,visible,shortcuts} from '../world/index.js'
 import {combat,drive,initMonsters,monster} from './combat.js'
 import {rand,clamp,sound,pick,dist,log,weather} from './util.js'
 
@@ -29,10 +29,17 @@ function visit(g){
 }
 export function targets(g){
  const p=g.p
- return [...exits,...spots,...g.npcs.filter(n=>n.hp>0&&!n.missing)].filter(a=>dist(p,a)<(a.to?36:33)&&visible(p,a)).sort((a,b)=>dist(p,a)-dist(p,b))
+ return [...exits,...shortcuts(g),...spots,...g.npcs.filter(n=>n.hp>0&&!n.missing)].filter(a=>dist(p,a)<(a.to?36:33)&&visible(p,a)).sort((a,b)=>dist(p,a)-dist(p,b))
 }
 export function interact(g,target){
- if(target.to)return enter(g,target.to)
+ if(target.to){
+  const result=enter(g,target.to)
+  if(target.secret){
+   g.p.fatigue=clamp(g.p.fatigue+3)
+   log(g,target.name+'を抜けた。疲労 ＋3','explore')
+  }
+  return result
+ }
  return search(g,target)
 }
 function raid(g){

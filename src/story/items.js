@@ -154,6 +154,13 @@ export function wear(g,id){
 }
 
 const blocked='拠点に戻ってください。'
+export function drop(g,id,n){
+ if(!take(g,id,n))return '所持数が足りません。'
+ const {zone,x,y}=g.p
+ g.decoy={zone,x,y,until:g.time+10}
+ sound(g,'knock',g.decoy)
+ return '物を落とした。反響獣は物音を追う。'
+}
 export function store(g,id,count=1){
  if(g.p.zone>17)return blocked
  const dur=g.p.dur[id]
@@ -182,6 +189,7 @@ export function donate(g,id,count=1){
  return '拠点に寄付した。'+(food?'食料':'水')+' ＋'+n
 }
 function repair(g,amount){
+ if(g.npcs.some(n=>n.party&&n.skill==='修理'))amount+=4
  for(const id of [g.p.weapon,g.p.armor])if(id)g.p.dur[id]=Math.min(items[id].dur,g.p.dur[id]+amount)
 }
 export function use(g,id){

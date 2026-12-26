@@ -2,13 +2,14 @@ import { rand,pick,clamp,log,sound } from '../core/util.js'
 import { archive } from './archive.js'
 import { scenes,incidents } from './events.js'
 import { truth,tally,checkEnding } from './endings.js'
-import { items,add,facilities } from './items.js'
+import { items,add,facilities,recipes } from './items.js'
 export { archive } from './archive.js'
 export * from './endings.js'
 export * from './items.js'
 export { icon } from './icons.js'
 export { scenes,incidents }
 
+const mandatory=new Set(['gun','ammo',...[...recipes,...Object.values(facilities)].flatMap(r=>Object.keys(r.needs))])
 const intro=[
  [0,'家の柱時計に使う電池を買おう。入口の買い物かごを調べる。'],
  [7,'店内放送「本日、園芸コーナーの苗が二割引です」'],
@@ -40,6 +41,12 @@ export function initStory(g){
    if(rand(g)<[1,.88,.55,.32][g.difficulty])list.push(common)
    if(g.difficulty===0)list.push(pick(g,['med','water','rice','cell']))
    g.loot[a*4+i]=list
+  }
+  // Required raw materials and matching ammunition must be obtainable on every seed.
+  for(const id of local){
+   if(!mandatory.has(id)||[...g.loot[a*4+2],...g.loot[a*4+3]].includes(id))continue
+   const slot=a*4+(g.loot[a*4+2].length<=g.loot[a*4+3].length?2:3)
+   g.loot[slot].push(id)
   }
  }
 }
@@ -160,7 +167,7 @@ export function search(g,spot){
  if(!pool.length)return '何も残っていない。'
  if(!g.flags['inspect'+id]){
   const party=g.npcs.filter(n=>n.party&&n.hp>0)
-  const extra=p.observe+party.length*8+g.base.facilities.監視所*5
+  const extra=p.observe+party.reduce((sum,n)=>sum+(['探索','分析','隙間探し'].includes(n.skill)?24:7),0)+g.base.facilities.監視所*5
   if(rand(g)*125<extra)pool.push(pick(g,['med','wire','cell','water','can','rag']))
   g.flags['inspect'+id]=true
  }

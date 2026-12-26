@@ -58,7 +58,7 @@ NORMAL、観察モード、シード 1〜${seeds}。各回はゲーム内 ${days
 - 形成回数 / ${count} 回　${JSON.stringify(formed)}
 - 勝利回数 / ${count} 回　${JSON.stringify(wins)}
 - 事件記録（死亡・戦闘・社会・採決の各ログ行）平均 ${mean(events)} 件
-- 対人事件（口論・隠匿・救助）平均 ${mean(social)} 件、情報伝達 平均 ${mean(rumours)} 件
+- 対人事件（口論・隠匿・救助・派閥交渉）平均 ${mean(social)} 件、情報伝達 平均 ${mean(rumours)} 件
 - 経路探索失敗 合計 ${fail} 件、移動停止・タイムアウトからの再計画 合計 ${stall} 件
 
 |シード|生存人数|食料枯渇日|勝者|事件|対人|伝聞|経路失敗|停止|

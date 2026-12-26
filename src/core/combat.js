@@ -60,7 +60,7 @@ function migrate(g,night){
 function strike(g,p){
  const w=items[p.weapon],r=w?.range||24
  if(r>45&&!take(g,'ammo')){log(g,'発光弾がない。');p.cool=.6;return}
- p.attack=.26;p.cool=w?.damage>30?.66:.45;p.stamina-=11
+ p.range=r;p.attack=.26;p.cool=w?.damage>30?.66:.45;p.stamina-=11
  p.noise=r>45?3:.7
  sound(g,r>45?'glass':'swing')
  const [x,y]=vectors[p.dir]
@@ -155,14 +155,15 @@ export function combat(g,dt,dm){
    if(m){n.attack=.3;n.combatCD=1.45;m.hp-=n.id===6?24:10;m.hurt=.15;sound(g,'swing',n)}
   }
  }
+ const scout=team.some(n=>n.party&&['観察','巡回','探索','地理'].includes(n.skill))
  const giant=here.find(b=>b.type===7)
  for(const m of here){
   if(m.hp<=0)continue
   const k=m.type,d=dist(p,m)
   m.moving=false
   cool(m,['attack','hurt','cool','routeCD','voice','alert'],dt)
-  if(!g.observer&&d<138&&visible(p,m)&&!g.seen.includes(k)){
-   g.seen.push(k);log(g,'遭遇　'+m.name+'　'+m.desc,'combat');sound(g,'beast'+k,m)
+  if(!g.observer&&d<(scout?228:138)&&visible(p,m)&&!g.seen.includes(k)){
+   g.seen.push(k);log(g,(scout?'仲間が察知　':'遭遇　')+m.name+'　'+m.desc,'combat');sound(g,'beast'+k,m)
   }
   if(k===7){
    if(d<210&&!g.observer)p.mind=clamp(p.mind-dm*.38)
@@ -179,6 +180,12 @@ export function combat(g,dt,dm){
   for(const n of team)if(!target||dist(m,n)<dist(m,target))target=n
   if(!target)continue
   const l=dist(target,m),reach=m.sight*m.temper*(.76+g.difficulty*.21)
+  const decoy=k===0&&g.decoy&&g.decoy.until>g.time&&dist(m,g.decoy)<reach*1.6
+  if(decoy&&!target.running&&!target.noise&&l>24){
+   m.alert=0
+   if(dist(m,g.decoy)>10)steer(m,g.decoy,dt,false)
+   continue
+  }
   const notice=k===0?(target.noise?reach*1.8:target.running?reach:target.guard?12:target.moving?50:20):
    k===3?(p.light||g.base.power>0&&m.zone===1?reach:20):
    reach*(target.guard?.6:1)*(g.weather===5?1.2:1)
@@ -187,7 +194,7 @@ export function combat(g,dt,dm){
    log(g,'霧の奥で'+n.name+'の声がした。「こっち、早く……」','combat');m.voice=35;sound(g,'beast2',m)
   }
   if(l<notice&&(k===0||visible(m,target)))m.alert=2.1
-  const flee=giant&&dist(m,giant)<137?giant:k===1&&p.light&&d<88||k===3&&!p.light&&l>45||m.hp<12?target:null
+  const flee=giant&&dist(m,giant)<137?giant:k===1&&p.light&&d<88||k===3&&!p.light&&l>45||m.hp<12&&m.type!==4?target:null
   if(flee)steer(m,flee,dt,true)
   else if(m.alert&&l<=m.range&&visible(m,target)){
    if(!m.cool){

@@ -9,7 +9,7 @@ function part(id){
  const a=el('div','');a.id=id;hud.append(a);return a
 }
 const vitals=part('vitals'),where=part('where'),prompt=part('prompt'),caption=part('caption'),watch=part('watch')
-const bars=['HP','体力','精神'].map((name,i)=>{
+const bars=['HP','持久','精神'].map((name,i)=>{
  const bar=el('b','')
  bar.style.background=['#e16656','#8fd9ad','#7cb6e2'][i]
  vitals.append(el('section','',el('i','',bar),name))
@@ -18,7 +18,7 @@ const bars=['HP','体力','精神'].map((name,i)=>{
 where.style.whiteSpace=watch.style.whiteSpace='pre-line'
 const info=el('span','')
 watch.append(info,btn('観察メニュー',()=>ui.menu()))
-export const titleOf=a=>a.to?'移動　'+areas[a.to].name:a.job?'話す　'+a.name:'調べる　'+a.name
+export const titleOf=a=>a.to?(a.secret?a.name+'　':'移動　')+areas[a.to].name:a.job?'話す　'+a.name:'調べる　'+a.name
 const update=(element,value)=>{if(element.textContent!==value)element.textContent=value}
 export function hudUpdate(app){
  const {g,mobile}=app,p=g.p
@@ -34,7 +34,7 @@ export function hudUpdate(app){
   update(prompt,list.length?(mobile?'調査　':'[ E ]　')+titleOf(list[0])+(list.length>1?'　＋':''):'')
  }
  const recent=g.log.at(-1)
- const fallback=g.meeting?'会議　'+g.meeting.topic+'　'+clock(g.meeting.until)+'まで':g.seconds<65?(mobile?'光る場所で「調査」　「一覧」で目的を確認':'E　調査・会話　　Tab　メニュー　　M　地図'):''
+ const fallback=g.observer?'':g.meeting?'会議　'+g.meeting.topic+'　'+clock(g.meeting.until)+'まで':g.seconds<65?(mobile?'光る場所で「調査」　「一覧」で目的を確認':'E　調査・会話　　Tab　メニュー　　M　地図'):''
  update(caption,g.announcement||(recent&&g.time-recent.time<5?recent.text:fallback))
 }
 export function debugOverlay(c,g,cam,fps,detail){

@@ -1,4 +1,4 @@
-import {areas,areaAt,exits,spots} from '../world/index.js'
+import {areas,areaAt,exits,spots,shortcuts} from '../world/index.js'
 import {panel,btn,sub,row,el,p} from './shell.js'
 export function map(g,inside=g.p.zone<18){
  const cv=el('canvas','chart')
@@ -28,8 +28,15 @@ export function map(g,inside=g.p.zone<18){
   c.fillStyle=seen?'white':'#a5baba';c.font=(areas[id].name.length>=7?16:19)+'px Dot';c.textAlign='center'
   c.fillText(areas[id].name,x,y+6)
  })
+ const passage=shortcuts(g).find(x=>x.area===a.id)
  const remain=spots.filter(o=>o.area===a.id&&!g.searched[o.id])
  panel('地図',[row(btn('店内案内図',()=>map(g,true),inside?'accent':''),btn('霧ヶ瀬市',()=>map(g,false),inside?'':'accent'),sub('赤　現在地　／　青緑　探索済み')),cv,
   p('現在地　'+a.name+'　　危険度 '+a.danger+' ／ 5'),
-  sub('探索地点　'+(remain.map(o=>o.name).join('・')||'探索済み')+'　　◆ 印で調べる。出入口は矢印の近くで決定。')])
+  passage?hatch(passage):sub('区画の資料を読むと、近道の格子が金色に光る。'),el('br',''),sub('探索地点　'+(remain.map(o=>o.name).join('・')||'探索済み')+'　　◆ 印で調べる。出入口は矢印の近くで決定。')])
+}
+function hatch(e){
+ const a=areas[e.area]
+ const dx=e.x-a.x-a.w/2,dy=e.y-a.y-a.h/2
+ const dir=(Math.abs(dy)<28?'':dy<0?'北':'南')+(Math.abs(dx)<28?'':dx<0?'西':'東')
+ return p('近道　'+e.name+'（区画の'+(dir||'中央')+'） → '+areas[e.to].name+'　疲労 ＋3')
 }

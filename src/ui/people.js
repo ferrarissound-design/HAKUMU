@@ -1,3 +1,4 @@
+import {request,quest} from '../story/quests.js'
 import {commands,jobs,talk,factions,topics,propose,vote,lead} from '../npc/index.js'
 import {items,take} from '../story/items.js'
 import {clock,day,dist} from '../core/util.js'
@@ -138,7 +139,14 @@ export function dialogue(ui,g,n){
  const render=(text,choices)=>{
   const response=p('「'+text+'」')
   response.style.flex='1'
-  panel(n.name,[row(pic(n.id),response),sub(n.job+'　'+n.faction+'　信頼 '+Math.round(n.trust)+'　得意 '+n.skill),choices||grid(4,...commands.map(c=>btn(c,()=>choose(c))))],close,'dialogue')
+  panel(n.name,[row(pic(n.id),response),sub(n.job+'　'+n.faction+'　信頼 '+Math.round(n.trust)+'　得意 '+n.skill),choices||grid(4,...commands.map(c=>btn(c,()=>choose(c))),g.started&&btn(n.quest==='active'?'依頼を報告':'個人の依頼',errand,'accent'),
+   g.p.mind<32&&btn('声を確かめる',()=>{g.p.mind=Math.min(40,g.p.mind+6);render('大丈夫。私の声、聞こえる？　ゆっくり息をして。')}))],close,'dialogue')
+ }
+ function errand(){
+  if(n.quest==='done'||n.quest==='refused')return render(request(g,n))
+  const resolve=i=>render(quest(g,n,i))
+  const refuse=()=>render('この依頼は二度と受けられない。',row(btn('依頼を断る',()=>resolve(1),'accent'),btn('戻る',errand)))
+  render(request(g,n),row(btn(n.quest==='active'?'資料を見せる・品物を渡す':'引き受ける',()=>resolve(0),'accent'),btn('断る',refuse),btn('戻る',cancel)))
  }
  const reply=(c,arg)=>{
   if(n.hp<=0||n.missing)return close()
