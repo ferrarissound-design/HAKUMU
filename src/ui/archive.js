@@ -69,7 +69,7 @@ export function outcome(app){
  const names=ns=>ns.map(n=>n.name).join('、')||'なし'
  const people=()=>{
   panel('生存者のその後',[h('生存　'+(alive.length+1)+' 名'),p(g.p.name+'、'+names(alive)),h('死亡'),p(names(dead)),h('行方不明'),p(names(lost)),
-  alive.map(n=>[h(n.name),p(g.ending===7?'沈む階段で最後に目撃された。':n.personal||[1,2,5,10,12].includes(g.ending)?n.after+'。':n.faction+'の仲間を捜し、'+n.aim+'と日記に残した。')])],back)
+  alive.map(n=>[h(n.name),p(g.ending===7?'沈む階段で最後に目撃された。':n.personal||[1,2,5,10,12].includes(g.ending)?n.after+'。':'「'+n.aim+'」と日記に残した。その後の消息は分からない。')])],back)
  }
  panel('END '+pad(g.ending)+'　'+e.name,[
   sub((g.debug?'開発記録　':'')+day(g.time)+'日目　'+clock(g.time)+'　　プレイ時間 '+elapsed(g.seconds)),art,p(e.text),

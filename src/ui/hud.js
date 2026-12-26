@@ -1,5 +1,5 @@
 import {el,$,btn,ui} from './shell.js'
-import {day,clock,weather,dist} from '../core/util.js'
+import {day,clock,weather} from '../core/util.js'
 import {areas,areaAt,props} from '../world/index.js'
 import {items} from '../story/index.js'
 import {targets} from '../core/game.js'
@@ -54,7 +54,7 @@ export function debugOverlay(c,g,cam,fps,detail){
   }
  }
  c.restore()
- c.fillStyle='#051012';c.fillRect(158,4,164,12)
+ c.fillStyle='#051012';c.fillRect(139,4,202,12)
  c.fillStyle='#79e793';c.font='10px monospace'
- c.fillText(fps+'FPS '+g.p.zone+' / '+Math.round(g.p.x)+','+Math.round(g.p.y)+' #'+g.seed,162,13)
+ c.fillText(fps+'FPS '+g.p.zone+' / '+Math.round(g.p.x)+','+Math.round(g.p.y)+' #'+g.seed,142,13)
 }

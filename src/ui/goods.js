@@ -1,6 +1,6 @@
 import {activeQuests} from '../story/quests.js'
 import {
- items,recipes,facilities,weight,capacity,drop,store,withdraw,use,take,donate,craft,build,
+ items,recipes,facilities,weight,capacity,drop,store,withdraw,use,donate,craft,build,
  rest,objectives,archive,truth,ration
 } from '../story/index.js'
 import {areas} from '../world/index.js'

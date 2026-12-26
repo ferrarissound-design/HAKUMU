@@ -31,6 +31,7 @@ function title(){
  register(app);app.g=null;settled=false;mode(false);startMenu(app)
 }
 function begin(g){
+ if(new URL(location.href).searchParams.has('debug'))g.debug=true
  Object.assign(app,{g,watch:null,speed:1,cam:cameraAt(g.p),drawDebug:false})
  settled=false;mode(true)
  auto=g.seconds+45;hud=0;anim=0
@@ -112,7 +113,7 @@ function frame(ms){
   }
   else{
    const p=g.p
-   if(overlay.hidden||settings.active)anim+=delta
+   if((overlay.hidden||settings.active)&&(!g.observer||app.speed))anim+=delta
    app.cam=cameraAt(g.observer?app.watch||app.cam:p)
    const cam={...app.cam}
    if(p.hurt)cam.x+=Math.round(Math.sin(t*65)*settings.shake*6)

@@ -19,7 +19,11 @@ export function enter(g,id){
   p.trust=clamp(p.trust-8);log(g,'外出禁止の決議を破った。評判 −8')
  }
  Object.assign(p,spawn(id),{immune:2,attack:0,dodge:0})
- for(const n of g.npcs)if(n.party&&n.order!=='待機')Object.assign(n,spawn(id),{path:[],immune:2})
+ let i=0
+ for(const n of g.npcs)if(n.party&&n.order!=='待機'){
+  const dx=[-26,26,0][i++]
+  Object.assign(n,spawn(id),{x:p.x+dx,y:p.y+(dx?0:26),path:[],immune:2})
+ }
  visit(g);sound(g,'door')
  return areas[id].name
 }
@@ -53,7 +57,11 @@ function raid(g){
  const msg=areas[area].name+'の戸が外れ、怪物が侵入した。'
  log(g,msg,'combat');sound(g,'glass',spawn(area))
  b.safety=clamp(b.safety-6)
- if(g.p.zone===1&&!g.observer){monster(g,area,pick(g,[0,2,3]));return}
+ if(g.p.zone===1&&!g.observer){
+  g.monsters=g.monsters.filter(m=>m.zone!==1||m.hp>0)
+  if(g.monsters.filter(m=>m.zone===1).length<4)monster(g,area,pick(g,[0,2,3]))
+  return
+ }
  const people=g.npcs.filter(n=>n.hp>0&&n.zone===1&&!n.missing)
  const guard=pick(g,guards.length?guards:people)
  if(!guard)return
@@ -90,6 +98,6 @@ export function advance(g,input={},dt=1/30,rate=1){
   for(let i=g.log.length-1;i>=0&&g.log[i]!==last;i--){
    if(!['info','social','weather'].includes(g.log[i].kind))g.timeline.push(g.log[i])
   }
-  if(g.timeline.length>200)g.timeline.shift()
+  if(g.timeline.length>200)g.timeline.splice(0,g.timeline.length-200)
  }
 }
