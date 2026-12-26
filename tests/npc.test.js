@@ -110,3 +110,28 @@ test('同行者の経路回復時も識別番号と職業を引き継ぐ',()=>{
  assert.equal(n.id,0);assert.equal(n.job,'店長')
  assert.equal(n.zone,18)
 })
+import {caucus,diplomacy,factions} from '../src/npc/social.js'
+test('共同防衛の交渉で備蓄を融通し、小勢力が合流する',()=>{
+ const g=setup(),[a,b,c,d,e,f]=g.npcs
+ for(const n of [a,b,c,d,e,f]){
+  n.faction=[a,b,c].includes(n)?factions[1]:factions[2]
+  n.cache=0
+  for(const r of Object.values(n.relations))r.信頼=85
+ }
+ a.cache=1;a.traits.協調性=90;g.base.food=7
+ caucus(g);diplomacy(g)
+ assert.equal(g.pact[a.faction],f.faction)
+ assert.equal(g.base.food,8)
+ for(const n of [e,f])n.faction=a.faction
+ d.traits.支配欲=20;d.traits.協調性=80
+ g.time+=370;caucus(g);diplomacy(g)
+ assert.equal(d.faction,a.faction)
+ assert(d.memory.some(m=>m.text.includes('合流')))
+})
+test('喉が渇き、共有の水がなければ先に物資を探す',()=>{
+ const g=setup(),n=g.npcs[0]
+ g.base.water=0;n.thirst=80;n.next=g.time
+ tickNPC(g,.1)
+ assert.deepEqual(n.plan,['物資の確保','給水'])
+ assert.equal(n.action,'物資の確保')
+})

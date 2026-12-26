@@ -1,5 +1,5 @@
 import {cast} from './cast.js'
-import {affect,bond,remember,relay,alive,factions,caucus,align,propose,topics,vote} from './social.js'
+import {affect,bond,remember,relay,alive,factions,caucus,diplomacy,align,propose,topics,vote} from './social.js'
 import {rand,clamp,log,pick,dist} from '../core/util.js'
 import {spawn,path,canMove,move,spots,areaAt,visible} from '../world/index.js'
 export {cast,factions,topics,propose,vote}
@@ -109,6 +109,26 @@ function choose(g,n,nearby){
   投票の提案:!g.meeting&&g.time>=g.nextVote?t.支配欲*.45+crisis*4+t.正義感*.22:0,
   抗議:b.morale<45?t.正義感*.55+e.不信感+e.怒り:0
  }
+ // Work backwards from the most urgent unmet need. The first feasible
+ // prerequisite competes with other duties and is rechecked after arrival.
+ const need=n.thirst>n.hunger?'給水':'食事'
+ n.plan=[]
+ if(g.autoFeed&&Math.max(n.thirst,n.hunger)>43){
+  n.plan=[need]
+  if(!scores[need]){
+   const supply=g.reserve>0?'物資の確保':scores.独断外出>0?'独断外出':null
+   if(supply){
+    n.plan.unshift(supply)
+    if(supply==='独断外出'&&e.疲労>65)n.plan.unshift('睡眠')
+   }else if(scores.相談)n.plan.unshift('相談')
+  }
+ }else if(b.safety<50&&n.faction==='籠城派'){
+  n.plan=['補強','見張り']
+  if(n.action==='補強')n.plan.shift()
+ }
+ if(n.plan.length&&scores[n.plan[0]]>0)scores[n.plan[0]]+=26
+ const pact=g.pact?.[n.faction]
+ if(peer&&pact===peer.faction){scores.会話+=14;scores.口論*=.6}
  let best=-1,action='休憩'
  for(const key in scores){
   if(scores[key]<=0||g.time<n.cool[key]){scores[key]=0;continue}
@@ -119,6 +139,7 @@ function choose(g,n,nearby){
  }
  n.scores=scores
  n.reason=[n.request===action?'頼まれた仕事':danger?'危険を察知':scarce?'備蓄減少':n.value,action+' '+best,n.faction].join(' ／ ')
+ if(n.plan.length)n.reason+='　計画 '+n.plan.join('→')
  n.request=''
  n.target=(social.includes(action)?peer:action==='治療'?patient:action==='仲間の捜索'?g.npcs[n.link]:action==='救助'?missing:null)?.id??-1
  n.action=action
@@ -291,7 +312,12 @@ export function tickNPC(g,dt){
  for(const n of g.npcs)step(g,n,dt)
  if(g.started&&g.time>=g.survey){
   const b=g.base
-  if(g.history.at(-1).time+170<=g.time)caucus(g)
+  if(g.history.at(-1).time+170<=g.time){
+   caucus(g)
+   diplomacy(g)
+   g.history.pop()
+   caucus(g)
+  }
   // 雨脚が強い日には園芸・設備の担当が予備の受水槽を満たす。
   if((g.weather===2||g.weather===3)&&b.clean>30&&g.npcs.some(n=>alive(n)&&!n.party&&['栽培','修理'].includes(n.skill))){
    b.water=Math.max(b.water,Math.min(70,b.water+(g.weather===3?1.5:.7)))

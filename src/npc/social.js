@@ -123,6 +123,12 @@ export function lead(g,f){
 export function vote(g,yes){
  if(!g.meeting)return '議題なし'
  const {by,topic}=g.meeting
+ if(by!==-1&&!alive(g.npcs[by])){
+  g.meeting=null
+  for(const n of g.npcs)n.convinced=false
+  log(g,'提案者不在のため議案を取り下げた','vote')
+  return '提案者不在のため議案を取り下げた'
+ }
  const k=topics.indexOf(topic),voters=g.npcs.filter(n=>alive(n)&&!n.party)
  let count=yes?1:0
  for(const n of voters){
@@ -135,7 +141,12 @@ export function vote(g,yes){
   const ties=g.npcs.filter(b=>b.ballot!==undefined&&b!==n&&n.relations[b.id].信頼>70)
    .reduce((s,b)=>s+(b.ballot?4:-4),0)
   const pressure=[3,1,2,4,1,0,2,4,3][k]===f?15:0
-  n.ballot=n.convinced||(policy+trust+personal+pressure+ties-e.恐怖*.2+rand(g)*20>109)
+  const bloc=(g.npcs[by]||g.p).faction
+  const stance=g.factions[n.faction].stance[bloc]
+  const coalition=k===8&&g.leader===-1?0:!f?0:g.pact?.[n.faction]===bloc?18:stance==='対立'?-22:stance==='協力'?7:0
+  const incumbent=g.npcs[g.leader]
+  const loyalty=k!==8?0:incumbent===n?-100:40-(incumbent?n.relations[incumbent.id].信頼:n.trust)
+  n.ballot=n.convinced||(policy+trust+personal+pressure+ties+coalition+loyalty-e.恐怖*.2+rand(g)*20>109)
   n.convinced=false
   if(n.ballot)count++
   else if(by===-1)n.trust=clamp(n.trust-2)
@@ -155,4 +166,75 @@ export function vote(g,yes){
  g.nextMotion=g.time+60;g.meeting=null
  caucus(g)
  return result
+}
+
+// A pact requires a willing counterpart. Measured affinity remains directional.
+export function diplomacy(g){
+ if(g.time<(g.parleyAt||0))return
+ g.parleyAt=g.time+360
+ const eligible=g.npcs.filter(n=>alive(n)&&!n.party)
+ const pact={}
+ for(const f of factions.slice(1)){
+  const group=g.factions[f]
+  const members=eligible.filter(n=>n.faction===f)
+  if(!members.length)continue
+  if(group.unity<39&&members.length>=3){
+   const rebel=members.find(n=>n.id!==group.leader&&n.relations[group.leader]?.信頼<38)
+   if(rebel){
+    const text=f+'が分裂。'+rebel.name+'が代表に反発し離脱'
+    rebel.faction=factions[0];rebel.loyal=g.time+480
+    remember(g,rebel,text,[rebel.id,group.leader],{怒り:10},6)
+    log(g,text,'social');g.stats.social++
+    continue
+   }
+  }
+  for(const other of factions.slice(1)){
+   const counter=g.factions[other]
+   if(f===other||!counter.count)continue
+   const stance=group.stance[other],answer=counter.stance[f]
+   const opposite=eligible.filter(n=>n.faction===other)
+   if(!opposite.length)continue
+   const delegate=members.find(n=>n.id===group.leader)||members[0]
+   const peer=opposite.find(n=>n.id===counter.leader)||opposite[0]
+   if(stance==='対立'){
+    bond(delegate,peer,{敵意:5,疑念:3})
+    affect(delegate,{不信感:6})
+    if((g.lastConflict?.[f]||0)<g.time){
+     g.lastConflict??={};g.lastConflict[f]=g.time+720
+     log(g,f+'と'+other+'の交渉が決裂。代表間の疑念が深まる','social')
+     g.stats.social++
+    }
+   }else if(['協力','同盟'].includes(stance)&&answer!=='対立'){
+    bond(delegate,peer,{信頼:6,尊敬:3})
+    if(stance==='同盟'&&['協力','同盟'].includes(answer)&&!pact[f]&&!pact[other]){
+     pact[f]=other;pact[other]=f
+     if(g.pact?.[f]!==other){
+      log(g,f+'と'+other+'が同盟。共同投票と備蓄の融通を決定','social')
+      g.stats.social++
+     }
+     const donor=[...members,...opposite].find(n=>n.cache&&n.traits.協調性>45)
+     if(donor&&g.base.food<30){
+      donor.cache--;g.base.food++;g.base.morale=clamp(g.base.morale+2)
+      remember(g,donor,'両派の備蓄を融通した',[donor.id],{希望:12},4)
+     }
+     // Equal partners stay independent. A tiny partner can dissolve by consent.
+     const small=members.length<opposite.length?members:opposite
+     if(small.length<=2&&Math.max(members.length,opposite.length)>=small.length*3&&
+       small.every(n=>n.traits.協調性>n.traits.支配欲&&n.feel.不信感<35)){
+      const from=small[0].faction,to=from===f?other:f
+      const msg=from+'が共同防衛のため、'+to+'に合流'
+      for(const n of small){
+       n.faction=to;n.loyal=g.time+720
+       remember(g,n,msg,[n.id],{安心:12},6)
+      }
+      delete pact[f];delete pact[other]
+      log(g,msg,'social');g.stats.social++
+      g.pact=pact
+      return
+     }
+    }
+   }
+  }
+ }
+ g.pact=pact
 }
