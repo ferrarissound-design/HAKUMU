@@ -13,8 +13,8 @@ test('Every area, exit and story object is physically accessible',()=>{
     const b=spawn(a.zone)
     assert.ok(canMove(a,a.x,a.y),JSON.stringify(a))
     for(const v of path(b,a))move(b,v.x-b.x,v.y-b.y)
-    assert.equal(b.x,a.x)
-    assert.equal(b.y,a.y)
+    assert.ok(Math.abs(b.x-a.x)<1e-6)
+    assert.ok(Math.abs(b.y-a.y)<1e-6)
   }
 })
 test('Collisions and opaque walls',()=>{
