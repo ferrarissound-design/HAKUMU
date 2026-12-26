@@ -72,15 +72,16 @@ function lights(c,g,cam,t,s,night,lit) {
   const {zone,x,y}=cam, m=mask.getContext('2d'),p=g.observer?cam:g.p
   const px=p.x-x+240,py=p.y-y+135
   const out=areas[zone].outdoor
-  const dim=lit?(g.started?.45:.21):out?night?.82:.51:.84
+  const coming=!g.started&&g.stage>=5
+  const dim=lit?(g.started||coming?.45:.21):out?night?.82:.51:.84
   m.clearRect(0,0,480,270)
   m.fillStyle='rgba(3,12,32,'+dim+')';m.fillRect(0,0,480,270)
   m.globalCompositeOperation='destination-out'
-  const flashing=s.flash&&t%8.4<.15||!g.started&&g.seconds>10&&g.seconds<10.4
+  const flashing=t%8.4<.15?s.flash:0
   if(lit){
     for(let j=0;j<2;j++)for(let i=0;i<3;i++){
       const u=Math.floor(x/224)*224+i*224-x+12,v=Math.floor(y/176)*176+j*176-y+52
-      halo(m,u,v,161,'white',flashing?.11:.85)
+      halo(m,u,v,161,'white',.85-.74*flashing)
     }
   }
   halo(m,px,py,lit?94:71,'white',lit?.8:.63)
@@ -123,6 +124,18 @@ function lights(c,g,cam,t,s,night,lit) {
 function weather(c,g,cam,t,s) {
   const out=areas[cam.zone].outdoor,mist=opening.getMist?.()
   const intensity=g.started?out?.43+g.fog*.65:.09+g.fog*.13:0
+  if(cam.zone===1&&(g.started||g.stage>=5)){
+    // Light through the entrance turns milky before the first glass breaks.
+    const y=135+702-cam.y
+    if(y<380){
+      const opacity=g.started?.8:Math.min(.8,(g.seconds-24)*.057)
+      const haze=c.createLinearGradient(0,y-61,0,y+15)
+      haze.addColorStop(0,'transparent');haze.addColorStop(1,'#deeff0')
+      c.globalAlpha=Math.max(0,opacity)
+      c.fillStyle=haze;c.fillRect(0,y-61,480,86)
+      c.globalAlpha=1
+    }
+  }
   const wind=g.weather===4?-28:9
   if(intensity>0&&mist){
     const p=g.observer?cam:g.p
@@ -164,6 +177,10 @@ function markers(c,g,t,inView,cam) {
   for(const item of spots.filter(inView)){
     if(g.searched?.[item.id]||(!g.observer&&Math.abs(item.x-g.p.x)<9&&Math.abs(item.y-g.p.y)<15))continue
     const x=item.x,y=item.y-16,r=2+Math.sin(t*3+x)
+    if(!g.started&&item.id===5&&x>cam.x-203&&x<cam.x+203&&Math.abs(y-cam.y)<102){
+      box(x-37,y-48,74,16,'#122329ea')
+      lettering(c,'買い物かご',x,y-36,12,'#ffde87')
+    }
     box(x-2,y-2,5,5,'#806742')
     box(x-1,y-3,3,7,'#fcc265')
     line(x,y-r-2,x,y+r+2,'white')
@@ -186,7 +203,7 @@ export function drawWorld(ctx,g,cam,t,s) {
   const {x,y,zone}=cam,{box,line,oval}=brush(ctx),me=g.observer?cam:g.p
   const inView=a=>a.zone===zone&&Math.abs(a.x-x)<302&&Math.abs(a.y-y)<265
   const night=g.time/60%24<6||g.time/60%24>=19
-  const lit=!areas[zone].outdoor&&(zone===1?g.base.power>0:!night&&zone!==17&&zone!==30)
+  const lit=!areas[zone].outdoor&&(zone===1?g.base.power>0||(!g.started&&!s.flash):!night&&zone!==17&&zone!==30)
   ctx.save();ctx.imageSmoothingEnabled=false
   ctx.fillStyle=INK;ctx.fillRect(0,0,480,270)
   ctx.save();ctx.translate(240-x,135-y)
@@ -197,6 +214,13 @@ export function drawWorld(ctx,g,cam,t,s) {
     if(tracks.length>42)tracks.shift()
   }
   for(const f of tracks)if(f.zone===zone&&t-f.t<7)box(f.x+f.side,f.y-1,3,4,'#101f3836')
+  if(g.started&&zone===1&&Math.abs(x-1232)<286&&y>501){
+    box(1202,704,60,16,NIGHT)
+    for(let i=0;i<24;i++){
+      const u=1200+hash(i)*64,v=687+hash(i*31)*32
+      line(u,v,u+hash(i)*6,v-3,i%2?'#8da3b0':'#d4e7ee')
+    }
+  }
   if(g.started){
     for(let j=0;j<(zone===1?225:27);j++){
       const xx=hash(j*61+zone)*(zone===1?1742:563),yy=hash(j*38+zone)*(zone===1?692:332)
