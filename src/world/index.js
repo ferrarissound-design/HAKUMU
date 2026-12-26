@@ -197,3 +197,33 @@ export function path(a,b) {
   if(out.at(-1).x!==b.x||out.at(-1).y!==b.y)out.push({x:b.x,y:b.y})
   return out
 }
+
+// Maintenance ducts laid under the old workings. The clue on either side
+// identifies the shared marker. Never add these to the ordinary migration graph.
+const passages=[]
+for(const [a,b,name] of [
+  [[1,328,88],[12,184,184],'店長通路'],
+  [[2,184,56],[13,168,200],'警備梯子'],
+  [[3,168,184],[10,184,184],'旧搬送路'],
+  [[4,168,200],[17,296,264],'配電溝'],
+  [[5,184,72],[8,184,184],'荷捌き道'],
+  [[6,184,184],[16,280,72],'点検梯子'],
+  [[7,168,56],[14,184,72],'給水管廊'],
+  [[9,168,184],[15,184,184],'旧連絡路'],
+  [[11,184,72],[22,40,216],'救護坑道'],
+  [[18,216,264],[24,536,200],'横断地下道'],
+  [[19,296,72],[23,40,200],'通学路跡'],
+  [[20,520,88],[27,296,264],'裏道'],
+  [[21,536,184],[26,520,216],'排水渠'],
+  [[25,360,264],[29,520,200],'旧軌道'],
+  [[28,280,264],[30,296,280],'通気坑']
+]){
+  for(const [[area,x,y],[to]] of [[a,b],[b,a]]){
+    const room=areas[area]
+    passages.push({area,to,name,zone:room.zone,x:x+room.x,y:y+room.y,dir:'S',secret:true})
+  }
+}
+export const grates=passages
+export function shortcuts(g){
+  return g.started?passages.filter(e=>g.docs.includes(e.area)||g.docs.includes(e.to)):[]
+}

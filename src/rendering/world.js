@@ -1,4 +1,4 @@
-import {areas,props,spots,exits,visible} from '../world/index.js'
+import {areas,props,spots,exits,visible,grates,shortcuts} from '../world/index.js'
 import {ground} from './worldFloor.js'
 import {brush,INK,NIGHT,CREAM,RED,hash,paper} from './worldPixels.js'
 import {furniture,lettering} from './worldProps.js'
@@ -174,6 +174,19 @@ function markers(c,g,t,inView,cam) {
     box(x-name.length*6-4,y-12,name.length*12+8,16,'#0c1924ce')
     lettering(c,name,x,y,12,'#baffef')
   }
+  for(const e of shortcuts(g).filter(inView)){
+    const {x,y}=e, hero=g.observer?cam:g.p
+    const distance=Math.hypot(x-hero.x,y-hero.y)
+    const glow=Math.sin(t*3)>0?'#efd587':'#c49349'
+    for(const d of [-1,1]){
+      box(x-13,y+8*d,26,1,glow)
+      for(const j of [-1,1])box(x+13*j,y+6*d,1,5,glow)
+    }
+    if(distance>107||distance<36||Math.abs(x-cam.x)>201||Math.abs(y-cam.y)>93)continue
+    if(g.npcs.some(a=>a.zone===e.zone&&Math.abs(a.x-x)<38&&Math.abs(a.y-y)<27))continue
+    box(x-34,y-27,68,16,'#271f18ef')
+    lettering(c,e.name,x,y-15,12,'#f9d58b')
+  }
   for(const item of spots.filter(inView)){
     if(g.searched?.[item.id]||(!g.observer&&Math.abs(item.x-g.p.x)<9&&Math.abs(item.y-g.p.y)<15))continue
     const x=item.x,y=item.y-16,r=2+Math.sin(t*3+x)
@@ -208,6 +221,15 @@ export function drawWorld(ctx,g,cam,t,s) {
   ctx.fillStyle=INK;ctx.fillRect(0,0,480,270)
   ctx.save();ctx.translate(240-x,135-y)
   ctx.drawImage(ground(zone),0,0)
+  for(const hatch of grates.filter(inView)){
+    const {x,y}=hatch
+    box(x-13,y-8,26,16,'#14242f82')
+    box(x-12,y-7,24,13,'#647478')
+    box(x-11,y-6,22,11,'#404c53')
+    for(let j=-9;j<=9;j+=3)box(x+j,y-6,1,11,'#819094')
+    for(const side of [-1,1])box(x+side*10,y-6,2,2,'#c1bc97')
+    box(x-4,y+3,8,2,NIGHT)
+  }
   if(last!==g){tracks.length=0;last=g}
   if(me.moving&&(!tracks.length||tracks.at(-1).zone!==zone||Math.hypot(me.x-tracks.at(-1).x,me.y-tracks.at(-1).y)>10)){
     tracks.push({x:me.x,y:me.y,t,zone,side:tracks.length%2*4-2})
