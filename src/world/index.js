@@ -87,19 +87,40 @@ const shelves=[
  '銘板 集音機 野営跡 格納庫 notice radio crate gate',
  '培養記録 主ポンプ 保存槽 制御盤 screen pump tank screen'
 ]
+const annex={
+  16:[[80,160,128,'fence'],[368,160,128,'fence']],
+  17:[[192,160,80,'pipe'],[304,160,80,'pipe']],
+  18:[[48,112,16,'lamp'],[528,192,16,'lamp']],
+  19:[[176,160,80,'sale'],[320,160,96,'fridge']],
+  20:[[64,128,176,'fence'],[336,128,176,'fence'],[240,128,16,'lamp']],
+  21:[[208,192,16,'lamp'],[368,192,16,'lamp']],
+  22:[[112,160,96,'bed'],[352,160,96,'bed']],
+  23:[[80,160,64,'desk'],[176,160,64,'desk'],[336,160,64,'desk'],[432,160,64,'desk']],
+  24:[[336,160,112,'partition']],
+  25:[[224,128,16,'lamp'],[448,208,16,'lamp']],
+  26:[[96,144,144,'fence'],[336,144,144,'fence']],
+  27:[[32,160,160,'partition'],[384,160,160,'partition']],
+  28:[[160,144,48,'tree'],[368,160,48,'tree'],[224,208,32,'tree']],
+  29:[[64,144,176,'fence'],[336,144,176,'fence'],[320,144,16,'lamp']],
+  30:[[96,160,160,'pipe'],[320,160,160,'pipe']]
+}
 for(const a of areas.slice(1)){
   const {id,x,y,zone,w,h}=a, large=zone!==1, words=shelves[id].split(' ')
   for(let i=0;i<4;i++){
     const type=words[4+i]
     const wide=large?(id+i)%2?128:112:((i+id)%3?96:80)
     const tall=large?48:32
-    const left=x+(i%2?w-(large?80:48)-wide:large?80:48)
-    const top=y+(i<2?(large?64:48):h-(large?112:80))
+    const dx=large&&[21,22,24,29].includes(id)?(i%2?-32:32):0
+    const left=x+(i%2?w-(large?80:48)-wide:large?80:48)+dx
+    const dy=large?[-16,0,0,16][(id*7+i)%4]:0
+    const top=y+(i<2?(large?64:48)+dy:h-(large?112:80)-Math.min(16,dy))
     const cover=['house','gate','tree','stall','fridge','tank','stone'].includes(type)
     prop(zone,left,top,wide,tall,type,cover?2:1)
     spots.push({id:id*4+i,area:id,zone,name:words[i],x:left+wide/2,y:top+tall+8})
   }
   if(large){
+    // Distinct landmarks flank the central crossing. Keep a 32 px rescue lane.
+    for(const [u,v,width,type] of annex[id]||[]) prop(zone,u,v,width,16,type,2)
     const edge=a.outdoor?([20,25,28,29,26].includes(id)?'tree':'plant'):'crate'
     for(const col of [16,w-64]){
       for(const row of [32,h-64]) prop(zone,x+col,y+row,48,32,edge,2)
