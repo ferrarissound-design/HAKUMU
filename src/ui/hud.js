@@ -1,3 +1,4 @@
+import {standard,short} from './keymap.js'
 import {el,$,btn,ui} from './shell.js'
 import {day,clock,weather} from '../core/util.js'
 import {areas,areaAt,props} from '../world/index.js'
@@ -22,6 +23,7 @@ export const titleOf=a=>a.to?(a.secret?a.name+'　':'移動　')+areas[a.to].nam
 const update=(element,value)=>{if(element.textContent!==value)element.textContent=value}
 export function hudUpdate(app){
  const {g,mobile}=app,p=g.p
+ const k=a=>short((app.settings.keys||standard)[a])
  vitals.hidden=g.observer;watch.hidden=!g.observer;where.hidden=g.observer
  if(g.observer){
   const focus=app.watch
@@ -31,10 +33,10 @@ export function hudUpdate(app){
   ;[p.hp,p.stamina,p.mind].forEach((v,i)=>bars[i].style.width=Math.ceil(v)+'%')
   update(where,day(g.time)+'日目　'+clock(g.time)+'　'+(g.started?weather[g.weather]:'曇り')+'\n'+areaAt(p).name+'\n'+(items[p.weapon]?.name||'素手')+'　'+(p.light?'点灯':'電池')+' '+Math.ceil(p.battery)+'%')
   const list=targets(g)
-  update(prompt,list.length?(mobile?'調査　':'[ E ]　')+titleOf(list[0])+(list.length>1?'　＋':''):'')
+  update(prompt,list.length?(mobile?'調査　':'[ '+k('interact')+' ]　')+titleOf(list[0])+(list.length>1?'　＋':''):'')
  }
  const recent=g.log.at(-1)
- const fallback=g.observer?'':g.meeting?'会議　'+g.meeting.topic+'　'+clock(g.meeting.until)+'まで':g.seconds<65?(mobile?'光る場所で「調査」　「一覧」で目的を確認':'E　調査・会話　　Tab　メニュー　　M　地図'):''
+ const fallback=g.observer?'':g.meeting?'会議　'+g.meeting.topic+'　'+clock(g.meeting.until)+'まで':g.seconds<65?(mobile?'光る場所で「調査」　「一覧」で目的を確認':k('interact')+'　調査・会話　　'+k('menu')+'　メニュー　　'+k('map')+'　地図'):''
  update(caption,g.announcement||(recent&&g.time-recent.time<5?recent.text:fallback))
 }
 export function debugOverlay(c,g,cam,fps,detail){

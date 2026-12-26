@@ -105,3 +105,10 @@ body.mobile #help::after{content:'タップで決定';font-size:1.4cqw}
  #hud{font-size:max(11px,1.35cqw)}
  #start button{font-size:2.03cqw;height:4.28cqw}
 }
+#vitals,#watch{left:max(2%,env(safe-area-inset-left))}
+#where{right:max(2%,env(safe-area-inset-right))}
+#vitals,#watch,#where{top:max(2.6%,env(safe-area-inset-top))}
+input[type=text],select{font-size:max(16px,1em)}
+.panel .contents button{overflow-wrap:anywhere}
+#stage:has(#overlay:not([hidden])) #touch{visibility:hidden}
+#stage:has(#overlay:not([hidden])) #hud{opacity:.32}

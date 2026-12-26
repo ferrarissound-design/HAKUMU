@@ -81,6 +81,7 @@ export function tickStory(g,dt,dm){
  if(!g.event&&g.time>=g.nextAt&&p.zone===1&&g.incidents.length&&!g.sleep){
   const i=g.incidents.splice(Math.floor(rand(g)*g.incidents.length),1)[0]
   present(g,0,incidents[i])
+  if(i===2)sound(g,'shelf')
   g.nextAt=g.time+240+rand(g)*210
  }
  p.food=clamp(p.food-risk*2.4)

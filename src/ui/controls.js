@@ -1,6 +1,6 @@
 import {el,$,overlay,navigate,back} from './shell.js'
 import {unlock,silence} from '../core/audio.js'
-const bindings={ArrowLeft:'left',KeyA:'left',KeyD:'right',ArrowRight:'right',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',Space:'attack',KeyQ:'dodge',KeyR:'guard',ShiftLeft:'run',ShiftRight:'run',KeyE:'interact',KeyF:'light',Tab:'menu',KeyM:'map',KeyI:'bag',Escape:'pause',Enter:'interact',Backquote:'debug'}
+import {actionFor} from './keymap.js'
 const held=new Map()
 let joy={x:0,y:0},stickId,knob,queue={}
 export function reset(){
@@ -56,7 +56,7 @@ export function controls(app,action){
    if(e.code==='Escape'&&!e.repeat&&!overlay.hidden){e.preventDefault();back();return}
    navigate(e);return
   }
-  const key=bindings[e.code]
+  const key=actionFor(app.settings,e.code)
   if(key&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();if(!e.repeat)press(key,e.code)}
  })
  window.addEventListener('keyup',e=>held.delete(e.code))

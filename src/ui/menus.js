@@ -1,3 +1,4 @@
+import {keymap,standard,short} from './keymap.js'
 import {el,ui,$,panel,field,close,toast,btn,row,p,h,grid,sub} from './shell.js'
 import {library,records,recent,timeline,persist} from './archive.js'
 import {create,enter} from '../core/game.js'
@@ -11,6 +12,7 @@ import {people} from './people.js'
 const prologue=['物資が豊富で怪物の攻撃は控えめです。','探索と拠点維持を両立しましょう。','物資が減り、怪物も人も敏感になります。','手動セーブは3回まで。自動記録はありません。']
 const debug=new URL(location.href).searchParams.has('debug')
 export function newGame(app,observer=false){
+ const k=a=>short((app.settings.keys||standard)[a])
  const [name,n]=field('名前','ユウゴ')
  n.maxLength=8;n.autocomplete='off'
  const [diff,d]=field('難易度',1,difficulty)
@@ -21,7 +23,7 @@ export function newGame(app,observer=false){
   h('一九九八年 十月　霧ヶ瀬市'),
   observer?p('三十人の行く末を見届ける。移動で自由視点、人物を選ぶと追跡。'):p('休日の午後。妻と子供たちを家に残して、家の柱時計の電池を買いにきた。'),
   !observer&&name,diff,help,debug&&seed,!observer&&(app.book.skip||debug)&&skip,
-  h('操作'),p(observer?'一覧から一時停止、速度と追跡対象を変更できます。':app.mobile?'左で移動、右の「調査」で会話・探索。光る場所に近づこう。':'矢印・WASD　移動　／　E　会話・調査\nTab　メニュー　／　M　地図　／　Shift　走る'),
+  h('操作'),p(observer?'一覧から一時停止、速度と追跡対象を変更できます。':app.mobile?'左で移動、右の「調査」で会話・探索。光る場所に近づこう。':'矢印　移動　／　'+k('interact')+'　会話・調査\n'+k('menu')+'　メニュー　／　'+k('map')+'　地図　／　'+k('run')+'　走る'),
   btn(observer?'観察開始':'店に入る',()=>{
    const rng=debug&&v.value?Number(v.value)>>>0:crypto.getRandomValues(new Uint32Array(1))[0]
    app.begin(create({name:n.value.trim()||'ユウゴ',seed:rng||1,difficulty:+d.value,skip:s.checked,observer,debug}))
@@ -44,7 +46,7 @@ function settings(app){
   }
   return line
  })
- panel('設定',[...inputs,sub('音楽は使用していません。音量は最初の操作後に反映されます。')],app.g?ui.menu:close,'small')
+ panel('設定',[btn('キー設定',()=>keymap(app,()=>settings(app))),...inputs,sub('音楽は使用していません。音量は最初の操作後に反映されます。')],app.g?ui.menu:close,'small')
 }
 export function startMenu(app){
  const cont=btn('つづきから',async()=>{
@@ -108,14 +110,16 @@ export function setup(app){
  const quit=()=>panel('タイトルへ',[p('最後の記録以降の行動は失われます。'),btn('タイトルへ戻る',app.title,'accent')],menu,'small')
  function menu(){
   const {g}=app
+  const keys=app.settings.keys||standard
+  const k=a=>short(keys[a])
   if(g.observer)return watchMenu(app)
   const pages='所持品 装備 工作 ステータス 地図 目的一覧 生存者一覧 人物相関図 派閥勢力図 拠点管理 探索隊編成 会議 事件記録 収集資料 セーブ 設定'.split(' ')
   if(g.debug)pages.push('デバッグ')
   panel('行動メニュー',[sub(day(g.time)+'日目　'+clock(g.time)+'　'+weather[g.weather]+'　 '+difficulty[g.difficulty]+(app.settings.active?'　進行中':'　停止中')),
    g.meeting&&h('議題「'+g.meeting.topic+'」採決待ち'),
    grid(4,pages.map(page=>btn(page,()=>go(page),page==='会議'&&g.meeting?'accent':''))),
-   sub('移動　WASD ／ 矢印　　 調査　E　　 地図　M　　 所持品　I'),
-   p('攻撃　Space　 回避　Q　 防御・静歩　R　 走る　Shift　 灯り　F'),
+   sub('移動　矢印　　 調査　'+k('interact')+'　　 地図　'+k('map')+'　　 所持品　'+k('bag')),
+   p('攻撃　'+k('attack')+'　 回避　'+k('dodge')+'　 防御・静歩　'+k('guard')+'　 走る　'+k('run')+'　 灯り　'+k('light')),
    row(btn('再開',close,'accent'),btn('タイトルへ',quit))],close)
  }
  Object.assign(ui,{menu,go,follow:n=>{app.watch=n;close()}})

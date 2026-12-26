@@ -104,7 +104,8 @@ export function drive(g,input,dt,dm){
  p.moving=move(p,x*dt*speed,y*dt*speed)
  if(p.moving&&!p.step){
   p.step=p.running?.23:p.guard?.6:.36
-  sound(g,p.running?'run':areaAt(p).outdoor?'gravel':'walk')
+  const floor=areaAt(p)
+  sound(g,p.running?'run':floor.outdoor?'gravel':[11,23,27].includes(floor.id)?'wood':'walk')
  }
  p.stamina=clamp(p.stamina+dt*(p.running?-14:p.dodge||p.attack?0:15-p.fatigue*.08))
  if(p.light){
