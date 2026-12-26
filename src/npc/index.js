@@ -95,7 +95,7 @@ function choose(g,n,nearby){
   相談:r?e.悲しみ+e.恐怖*.52+t.依存性*.38:0,説得:r?t.カリスマ性*.36+peer.feel.悲しみ*.8:0,
   口論:r?r.疑念+r.敵意*.5+e.怒り+t.攻撃性*.26:0,勧誘:r&&n.faction!==without&&n.faction!==peer.faction?t.支配欲*.48+t.カリスマ性*.27:0,
   隠匿:b.food>=2&&!n.cache&&scarce>0?scarce+t.利己性*.72-t.倫理観*.5+e.不信感*.45:0,
-  独断外出:!g.laws[1]&&scarce>12&&!missing&&n.age>15?scarce*.87+t.衝動性*.42+(n.faction==='脱出派'?16:0)-fears*.45:0,
+  独断外出:(!g.laws[1]||n.faction==='脱出派'&&t.衝動性>60)&&scarce>12&&!missing&&n.age>15?scarce*.87+t.衝動性*.42+(n.faction==='脱出派'?16:0)-fears*.45:0,
   救助:missing&&n.age>15?t.正義感*.6+t.勇気*.38+(missing.id===n.link?56:0)+(g.laws[7]?30:0)-fears*.35:0,
   逃走:danger?fears+90:0,仲間の捜索:g.npcs[n.link].hp>0&&!nearby.some(x=>x.id===n.link)&&!g.npcs[n.link].party?t.依存性*.52+e.孤独感:0,
   投票の提案:!g.meeting&&g.time>=g.nextVote?t.支配欲*.45+crisis*4+t.正義感*.22:0,
@@ -125,8 +125,8 @@ function finish(g,n){
  const dose=g.laws[0]?.7:1
  if(action==='食事'){
   if(n.cache){n.cache--;n.hunger=clamp(n.hunger-32)}
-  else if(g.autoFeed&&b.food>=dose){b.food-=dose;n.hunger=clamp(n.hunger-dose*32)}
- }else if(action==='給水'&&g.autoFeed&&b.water>=1){b.water--;n.thirst=clamp(n.thirst-34)}
+  else if(g.autoFeed&&b.food>=dose){b.food-=dose;n.hunger=clamp(n.hunger-dose*37)}
+ }else if(action==='給水'&&g.autoFeed&&b.water>=1){b.water--;n.thirst=clamp(n.thirst-39)}
  if(social.includes(action)&&a&&alive(a)&&dist(a,n)<110){
   const fight=action==='口論'
   const words=relay(g,n,a)
@@ -155,7 +155,7 @@ function finish(g,n){
  if(action==='修理'&&b.fuel>0)b.power=clamp(b.power+rate)
  if(action==='物資整理')b.clean=clamp(b.clean+.2*rate)
  if(action==='物資の確保'&&g.reserve>0){
-  g.reserve--;b.food++;b.water++
+  g.reserve--;b.food+=1+(b.facilities.食料倉庫||0)*.25;b.water++
  }
  if(action==='隠匿'&&b.food>=2&&!n.cache){
   b.food-=2;n.cache=2;g.stats.social++
@@ -202,6 +202,13 @@ function walk(n,budget){
 }
 function accompany(g,n,dt){
  const p=g.p
+ if(g.time>=n.last+35){
+  pulse(g,n,g.time-n.last,g.npcs.filter(b=>b!==n&&alive(b)&&dist(b,n)<100));n.last=g.time
+  if(!alive(n))return
+  if(g.autoFeed&&n.hunger>35&&g.base.food>=1){n.hunger-=35;g.base.food--}
+  if(g.autoFeed&&n.thirst>35&&g.base.water>=1){n.thirst-=35;g.base.water--}
+ }
+ if(n.order==='待機'){n.path=[];n.action=n.order;n.lastOrder=n.order;return}
  n.follow=(n.follow||0)-dt
  if(n.follow<=0||n.zone!==p.zone||n.order!==n.lastOrder){
   if(n.order==='撤退'){
@@ -229,11 +236,12 @@ function step(g,n,dt){
  if(n.missing){
   if(g.time>=n.away){
    n.missing=false
-   if(rand(g)<(30+g.difficulty*9+g.weather*3-n.traits.判断力*.25)/100){
+   if(rand(g)<(30+g.difficulty*8+g.weather*3-n.traits.判断力*.25-(g.laws[2]?10:0))/100){
     killNPC(g,n,'怪物（単独行動）');return
    }
-   g.base.food+=5;g.base.water+=5
-   log(g,n.name+'が食料と水を持ち帰った','social')
+   const supply=8+(g.laws[2]?7:0)+(n.traits.判断力>=60?3:0)
+   g.base.food+=supply;g.base.water+=supply
+   log(g,n.name+'が食料と水を持ち帰った　各＋'+supply,'social')
   }else return
  }
  if(n.party){accompany(g,n,dt);return}
@@ -259,6 +267,10 @@ function step(g,n,dt){
   align(g,n)
   goal=choose(g,n,nearby)
  }
+ if(goal.id!==undefined){
+  const x=goal.x+(n.id%5-2)*14,y=goal.y+(n.id%2)*12
+  if(canMove(n,x,y))goal={zone:n.zone,x,y}
+ }
  n.path=path(n,goal)
  if(!n.path.length&&dist(n,goal)>2){
   g.stats.fail++;n.next=g.time+8;n.action='休憩';return
@@ -272,6 +284,10 @@ export function tickNPC(g,dt){
  if(g.started&&g.time>=g.survey){
   const b=g.base
   if(g.history.at(-1).time+170<=g.time)caucus(g)
+  // 雨脚が強い日には園芸・設備の担当が予備の受水槽を満たす。
+  if((g.weather===2||g.weather===3)&&b.clean>30&&g.npcs.some(n=>alive(n)&&!n.party&&['栽培','修理'].includes(n.skill))){
+   b.water=Math.max(b.water,Math.min(70,b.water+(g.weather===3?1.5:.7)))
+  }
   if(b.food<10||b.water<10)b.morale=clamp(b.morale-1)
   if(!g.stats.depleted&&b.food<1)g.stats.depleted=g.time
   g.survey=g.time+30

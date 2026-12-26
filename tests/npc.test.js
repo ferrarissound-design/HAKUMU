@@ -1,0 +1,76 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {initNPC,killNPC,tickNPC,talk,propose,topics,vote,remember} from '../src/npc/index.js'
+import {relay} from '../src/npc/social.js'
+import {canMove,spawn} from '../src/world/index.js'
+const setup=()=>{
+ const g={rng:83140,time:840,difficulty:1,log:[],weather:0,monsters:[],started:true,
+  p:{...spawn(1),negotiate:10,trust:50},base:{food:122,water:130,morale:70,safety:80,clean:80,power:100,facilities:{}}}
+ initNPC(g)
+ return g
+}
+function run(g,ticks){
+ for(let i=0;i<ticks;i++){
+  g.time+=4
+  tickNPC(g,2.5,4)
+  for(const n of g.npcs)assert(canMove(n,n.x,n.y))
+ }
+}
+test('指示なしで移動、飲食、感情変化、派閥形成、議決',()=>{
+ const g=setup(),n=g.npcs[0],before=structuredClone(n)
+ assert.equal(g.npcs.length,30)
+ for(const b of g.npcs){
+  assert.equal(Object.keys(b.relations).length,29)
+  assert.equal(Object.keys(b.traits).length,20)
+  assert.equal(Object.keys(b.feel).length,13)
+ }
+ run(g,250)
+ assert(g.stats.tasks>100)
+ assert.notEqual(n.y,before.y)
+ assert.notDeepEqual(n.feel,before.feel)
+ assert(g.base.food<122&&g.base.water<130)
+ assert(g.npcs.some(n=>n.faction!=='無所属'))
+ assert.notDeepEqual(g.npcs.map(n=>n.relations),setup().npcs.map(n=>n.relations))
+ assert(g.log.some(m=>m.kind==='vote'))
+ assert.equal(g.stats.stuck,0)
+})
+test('重い記憶は残る。伝聞は本人が直接見た出来事に変わらない',()=>{
+ const g=setup(),[a,b,c]=g.npcs
+ const memory=remember(g,a,'携帯電話の持ち主に会った',[a.id],{希望:10},9)
+ for(let i=0;i<80;i++)remember(g,a,'小休止',[],{},1)
+ assert(a.memory.includes(memory)&&a.memory.length<=32)
+ relay(g,a,b);relay(g,b,c)
+ const copy=c.memory.at(-1)
+ assert.equal(copy.id,memory.id)
+ assert.deepEqual(copy.via,[a.id,b.id,c.id])
+ assert(copy.confidence<100)
+ assert.equal(relay(g,c,a),undefined)
+})
+test('信頼する人の死が目撃者に残る。死亡処理は冪等',()=>{
+ const g=setup(),[a,b]=g.npcs
+ Object.assign(a,spawn(1));Object.assign(b,spawn(1))
+ killNPC(g,b,'事故')
+ assert(a.feel.悲しみ>70)
+ killNPC(g,b,'別の死因')
+ run(g,12)
+ assert.equal(b.hp,0);assert.equal(b.death,'事故')
+})
+test('会議の前に説得でき、投票が運営方針を変える',()=>{
+ const g=setup()
+ propose(g,topics[0])
+ for(const n of g.npcs){n.trust=95;talk(g,n,'説得する')}
+ vote(g,true)
+ assert(g.laws[0])
+ assert(!g.meeting)
+})
+test('経路途絶から別行動に復帰する',()=>{
+ const g=setup(),n=g.npcs[0]
+ n.stage='travel';n.timeout=g.time-1;n.path=[{x:n.x+100,y:n.y}]
+ run(g,1);assert.equal(n.stage,'rest')
+ run(g,20);assert(Object.keys(n.scores).length>20)
+})
+test('同じシードで再現できる',()=>{
+ const a=setup(),b=setup()
+ run(a,200);run(b,200)
+ assert.deepEqual(a,b)
+})
