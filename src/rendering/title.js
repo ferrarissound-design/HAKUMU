@@ -75,3 +75,4 @@ export function drawTitle(c,t,s,end=0){
  }
  c.restore()
 }
+export function getMist(){return sprites.mist}
