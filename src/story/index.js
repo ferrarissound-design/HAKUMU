@@ -1,3 +1,4 @@
+import {remember} from '../npc/social.js'
 import { rand,pick,clamp,log,sound } from '../core/util.js'
 import { archive } from './archive.js'
 import { scenes,incidents } from './events.js'
@@ -110,7 +111,16 @@ const cancel=['今は離れる',{cancel:true}]
 function route(g,a){
  const f=g.flags, b=g.base
  switch(a){
-  case 1:return ['明日の当番','店を生活の場と決めるなら、ここで旅は終わる。',['ここに残る〈結末〉',{end:'stay'}],cancel]
+  case 1:
+   if(f.gap&&f.pumping&&!f.inlet){
+    const protectedBy=b.facilities.バリケード*20+(f.vent?28:0)
+    const cost=86-protectedBy
+    return ['床下の点呼','倉庫の隙間から声がする。地下で予備回路につないだポンプが、水と一緒に十二人をここまで押し流してきた。入口の床板を外せば引き上げられる。けれど、そのあと水をどう止める？',
+     ['全員を引き上げる　安全 −'+cost,{inlet:true,rescued:12,safety:-cost,water:-12,trust:9}],
+     ['床板を固定する　見捨てる',{inlet:true,abandoned:12,morale:-58,trust:-29,safety:8}],
+     ['電源を落とし、応援を待つ',{inlet:true,power:-100,fuel:-100,morale:-10}]]
+   }
+   return ['明日の当番','店を生活の場と決めるなら、ここで旅は終わる。',['ここに残る〈結末〉',{end:'stay'}],cancel]
   case 3:return ['屋内放送','この街にはまだ、返事をしてほしい人がいる。',['屋上の無線に周波数を送る',{verified:true}],cancel]
   case 16:{
    if(f.sent){
@@ -209,6 +219,14 @@ export function choose(g,i){
   else if(key in p&&typeof p[key]==='number')p[key]=clamp(p[key]+n)
   else g.flags[key]=n
  }
+ if(fx.inlet){
+  sound(g,fx.rescued?'glass':'knock')
+  for(const n of g.npcs)if(n.hp>0&&!n.missing&&n.zone===1&&Math.hypot(n.x-g.p.x,n.y-g.p.y)<158){
+   const impact=fx.abandoned?Math.round((n.traits.利己性-n.traits.共感性)/4):fx.rescued?Math.round((n.traits.共感性-n.feel.恐怖)/6):0
+   n.trust=clamp(n.trust+impact)
+   remember(g,n,e.title+'　'+e.choices[i],[-1,n.id],impact>=0?{安心:6}:{不信感:12,悲しみ:15},9)
+  }
+ }
  const result=fx.sent?'船と連絡がついた。三時間後、屋上の受信機へ。':fx.family?'三人が抱きついてきた。もう一度時計を調べるか、皆を救いに戻ろう。':
  fx.verified?'信号を照合。屋上では周波数'+(g.flags.signal?'Ａ':'Ｂ')+'が本物だ。':e.choices[i]
  if(e.id%4||e.id===0)log(g,e.title+'　'+result,'story')
@@ -219,6 +237,7 @@ export function objectives(g){
  const f=g.flags
  if(!g.started)return [f.paid?'買い物を終えた。店内を歩いてみよう。':f.shopping?'西隣のレジで精算する。':'入口の買い物かごを調べ、乾電池を買う。']
  return [
+  ...(f.gap&&f.pumping&&!f.inlet?['正面入口の床下で水音がする。かごを再調査する前にバリケードで備えよう。']:[]),
   f.sent?(g.time<f.sent?'救助まであと約'+Math.ceil(f.sent-g.time)+'分。':'屋上の受信機で救助を受ける。'):'事務所か搬入口から屋上へ上がり、受信機で救助要請。',
   f.family?'家族は無事だ。自宅の柱時計で一緒に残ることもできる。':'駐車場から住宅街・診療所・小学校を経て自宅へ。留守電と柱時計を調べる。',
   !f.vent?'商店街の南、山間部で通気弁を開く。':!f.silent?'山間部の東、旧観測施設で集音機を切る。':'施設の南、地下研究区画の主ポンプを調べる。',
