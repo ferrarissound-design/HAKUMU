@@ -243,3 +243,18 @@ export function build(g,name){
  if(name==='発電機')g.base.power=clamp(g.base.power+25)
  return name+'を強化した。'
 }
+
+// Manual rations use the same units and ration policy as autonomous meals.
+export function ration(g,n,resource){
+ if(g.autoFeed||g.observer||g.p.zone>17||n.hp<=0||n.missing||n.zone>17)return '今は配給できません。'
+ const food=resource==='food'
+ if(!food&&resource!=='water')return '備蓄を選んでください。'
+ const cost=food&&g.laws[0]? .7 : 1
+ const need=food?'hunger':'thirst'
+ if(g.base[resource]<cost)return '備蓄が足りません。'
+ if(n[need]<10)return '今は必要ないようだ。'
+ g.base[resource]-=cost
+ n[need]=clamp(n[need]-(food?37:39)*cost)
+ n.feel.安心=clamp(n.feel.安心+4)
+ return n.name+'に'+(food?'一食':'水')+'を渡した。'
+}

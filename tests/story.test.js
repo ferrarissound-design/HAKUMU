@@ -146,3 +146,18 @@ test('全調査記録、現場の決断、重複しない時間イベント、�
  }
  assert.equal(seen.size,incidents.length)
 })
+
+test('配給の自動手動切り替え、手動配給の消費と生存条件',async()=>{
+ const {ration}=await import('../src/story/items.js')
+ const g=game(),n=g.npcs[0],r=g.base.food
+ n.hunger=60
+ ration(g,n,'food')
+ assert.equal(g.base.food,r)
+ g.autoFeed=false
+ ration(g,n,'food')
+ assert.equal(g.base.food,r-1)
+ assert.equal(n.hunger,23)
+ n.hp=0
+ ration(g,n,'food')
+ assert.equal(g.base.food,r-1)
+})
