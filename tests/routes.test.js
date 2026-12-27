@@ -5,8 +5,8 @@ import {create,advance,interact,targets} from '../src/core/game.js'
 import {choose,use,truth} from '../src/story/index.js'
 import {path,spots,exits,areaAt} from '../src/world/index.js'
 
-function play(end,difficulty=1){
- const g=create({seed:162,difficulty}),p=g.p
+function play(seed,end,difficulty=1){
+ const g=create({seed,difficulty}),p=g.p
  function step(keys){
   advance(g,keys)
   assert(p.hp>0)
@@ -75,5 +75,7 @@ function play(end,difficulty=1){
  }
  assert.equal(g.ending,end,JSON.stringify({end:g.ending,at:areaAt(p).name,log:g.log.slice(-2)}))
 }
-for(let id=1;id<=12;id++)test('通常歩行で END '+id,()=>play(id))
-for(const difficulty of [0,2,3])test('真エンド　難易度 '+difficulty,()=>play(12,difficulty))
+for(const seed of [162,21,402,199810]){
+ for(let id=1;id<=12;id++)test('通常歩行で END '+id+'　シード '+seed,()=>play(seed,id))
+ for(const difficulty of [0,2,3])test('真エンド　難易度 '+difficulty+'　シード '+seed,()=>play(seed,12,difficulty))
+}
