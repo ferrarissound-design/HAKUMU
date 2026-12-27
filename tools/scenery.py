@@ -239,9 +239,3 @@ a=np.clip(m.astype(float)+np.minimum(0,(noise(340,290)[:194,:388]-.19)*140)-np.r
 logo=I.new('RGBA',im.size,(234,244,234))
 logo.putalpha(I.fromarray(a.astype('uint8')))
 logo.crop(logo.getbbox()).save('assets/logo.png')
-for sz in (192,512):
-    app=I.new('RGB',(sz,sz),'#0b1c27')
-    p=logo.crop((177,0,371,194)).resize((sz*3//4,sz*3//4))
-    app.paste(p,(sz//8,sz//8),p)
-    D.Draw(app).rectangle((sz*.37,sz*.9,sz*.63,sz*.92),fill='#c43535')
-    app.save(f'assets/icon{sz}.png')

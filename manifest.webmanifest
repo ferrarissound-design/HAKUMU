@@ -2,5 +2,9 @@
  "name":"白霧 − HAKUMU −","short_name":"白霧","lang":"ja",
  "display":"standalone","orientation":"any","scope":"./","start_url":"./",
  "theme_color":"#050e16","background_color":"#050e16",
- "icons":[{"src":"./assets/icon192.png","sizes":"192x192","type":"image/png"},{"src":"./assets/icon512.png","sizes":"512x512","type":"image/png"}]
+ "icons":[
+  {"src":"./assets/icons/hakumu-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+  {"src":"./assets/icons/hakumu-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+  {"src":"./assets/icons/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+ ]
 }

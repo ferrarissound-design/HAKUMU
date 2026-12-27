@@ -30,4 +30,6 @@ iPhone SE 第2世代、16、17のSafariで起動、縦横回転、同時押し�
 
 ## 原画の再生成
 
-`tools/scenery.py` は本作用の駐車場、看板、題字、霧、アイコンを生成する。Python、Pillow、NumPy、Noto Serif CJK Bold と Noto Sans CJK Bold のTTCファイルが必要。生成済み素材を同梱しているので、通常の開発やテストには不要。
+`tools/scenery.py` は本作用の駐車場、看板、題字、霧を生成する。Python、Pillow、NumPy、Noto Serif CJK Bold と Noto Sans CJK Bold のTTCファイルが必要。生成済み素材を同梱しているので、通常の開発やテストには不要。
+
+アプリアイコンは `node tools/icons.js` で再生成する。開発用の Playwright と Chromium が必要。タブ用の16px・32pxは輪郭を拡大し、マスク用は月と電柱を中央に寄せている。素材を更新したら `node tools/cache.js` でオフラインキャッシュも更新する。
