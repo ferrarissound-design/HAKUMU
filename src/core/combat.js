@@ -54,7 +54,7 @@ function migrate(g,night){
   const doors=exits.filter(e=>e.zone===m.zone&&e.to>=18&&e.to!==g.p.zone)
   if(!doors.length)continue
   m.home=free(g,pick(g,doors).to)
-  Object.assign(m,m.home,{wind:0,way:[],target:null})
+  Object.assign(m,m.home,{wind:0,way:[],target:null,roam:null,alert:0})
  }
 }
 function strike(g,p){
@@ -65,7 +65,8 @@ function strike(g,p){
  sound(g,r>45?'glass':'swing')
  const [x,y]=vectors[p.dir]
  p.shot=r>45?{x:p.x+x*r,y:p.y+y*r}:null
- for(const m of g.monsters){
+ const targets=p.shot?g.monsters.filter(m=>m.zone===p.zone).sort((a,b)=>dist(p,a)-dist(p,b)):g.monsters
+ for(const m of targets){
   const d=dist(p,m)
   if(m.hp<=0||d>r+6||m.type===7||!visible(p,m))continue
   if(d>9&&((m.x-p.x)*x+(m.y-p.y)*y)<d*(r>45?.92:.1))continue
@@ -95,7 +96,7 @@ export function drive(g,input,dt,dm){
  if((x||y)&&!p.dodge&&!p.attack)p.dir=face(x,y)
  p.guard=!!input.guard&&!p.dodge&&p.stamina>2
  if(input.dodge&&!p.rollCD&&!p.attack&&p.stamina>=21){
-  p.stamina-=21;p.rollCD=.86;p.dodge=.21;p.immune=.29;p.noise=.5;sound(g,'swing')
+  p.stamina-=21;p.rollCD=.86;p.dodge=.21;p.immune=Math.max(p.immune,.29);p.noise=.5;sound(g,'swing')
  }
  if(input.attack&&g.started&&!p.cool&&!p.dodge&&p.stamina>=11)strike(g,p)
  if(p.dodge)[x,y]=vectors[p.dir]
@@ -135,8 +136,14 @@ function steer(m,a,dt,flee){
  if(m.type===2&&!flee&&dist(a,m)>64)dx+=Math.sign(dx||1)*20
  const f=m.speed*dt*m.temper*(flee?-1:1)/(Math.hypot(dx,dy)||1)
  m.dir=face(dx*f,dy*f)
- if(!m.way?.length&&move(m,dx*f,dy*f)){m.moving=true;return}
- if(!m.routeCD&&!m.way?.length&&!flee){m.way=path(m,a).slice(0,6);m.routeCD=.6}
+ // Sliding along one axis counts as a move, even when the other is blocked.
+ // Check the intended step before moving so a chase can detour around cover.
+ if(flee)m.way=null
+ if(!m.way?.length){
+  if(flee||canMove(m,m.x+dx*f,m.y+dy*f)){m.moving=move(m,dx*f,dy*f);return}
+  if(m.routeCD)return
+  m.way=path(m,a).slice(0,6);m.routeCD=.6
+ }
  const u=m.way?.[0]
  if(!u)return
  const l=Math.hypot(u.x-m.x,u.y-m.y),step=Math.min(1,m.speed*dt/(l||1))
@@ -152,7 +159,7 @@ export function combat(g,dt,dm){
  for(const n of team){
   cool(n,['immune','attack','combatCD','hurt'],dt)
   if(!n.combatCD&&n.order!=='隠密優先'&&n.age>13){
-   const m=here.find(b=>b.type!==7&&dist(n,b)<30&&visible(n,b))
+   const m=here.find(b=>b.hp>0&&b.type!==7&&dist(n,b)<30&&visible(n,b))
    if(m){n.attack=.3;n.combatCD=1.45;m.hp-=n.id===6?24:10;m.hurt=.15;sound(g,'swing',n)}
   }
  }
@@ -204,7 +211,7 @@ export function combat(g,dt,dm){
    }
   }else if(m.alert&&k!==1)steer(m,target,dt,false)
   else if(k===6||k===3||k===2){
-   if(!m.roam||dist(m,m.roam)<12)m.roam=free(g,areaAt(m).id)
+   if(m.roam?.zone!==m.zone||dist(m,m.roam)<12)m.roam=free(g,areaAt(m).id)
    steer(m,m.roam,dt*.4,false)
   }
   if(k===4&&d<18)p.slow=.4

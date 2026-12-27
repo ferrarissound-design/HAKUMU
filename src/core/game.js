@@ -1,6 +1,6 @@
 import {initNPC,tickNPC,remember,killNPC} from '../npc/index.js'
 import {initStory,tickStory,search} from '../story/index.js'
-import {areas,areaAt,spawn,spots,exits,visible,shortcuts} from '../world/index.js'
+import {areas,areaAt,spawn,spots,exits,visible,shortcuts,canMove} from '../world/index.js'
 import {combat,drive,initMonsters,monster} from './combat.js'
 import {rand,clamp,sound,pick,dist,log,weather} from './util.js'
 
@@ -22,7 +22,9 @@ export function enter(g,id){
  let i=0
  for(const n of g.npcs)if(n.party&&n.order!=='待機'){
   const dx=[-26,26,0][i++]
-  Object.assign(n,spawn(id),{x:p.x+dx,y:p.y+(dx?0:26),path:[],immune:2})
+  // The pipes beside the basement entrance extend to the player's feet.
+  const dy=dx===0?26:canMove(p,p.x+dx,p.y)?0:8
+  Object.assign(n,{zone:p.zone,x:p.x+dx,y:p.y+dy,path:[],immune:2})
  }
  visit(g);sound(g,'door')
  return areas[id].name
