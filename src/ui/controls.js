@@ -42,6 +42,7 @@ export function controls(app,action){
  }
  for(const [key,label,x,y] of [['interact','調査',1.16,.12],['attack','攻撃',0,.22],['dodge','回避',0,1.36],['guard','防御',1.16,1.27],['run','走る',2.33,.06],['light','灯り',2.33,1.2],['menu','一覧',0,2.5]]){
   const b=el('button','',label)
+  b.dataset.action=key
   b.style.setProperty('--x',x);b.style.setProperty('--y',y)
   b.onpointerdown=e=>{
    b.setPointerCapture(e.pointerId);press(key,e.pointerId)

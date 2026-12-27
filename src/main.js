@@ -14,12 +14,17 @@ const canvas=$('scene'),c=canvas.getContext('2d',{alpha:false})
 const settings={master:.64,ambient:.68,fx:.75,shake:.45,flash:.65,horror:.8,low:false,rate:1,active:false,touch:navigator.maxTouchPoints>0,size:1,alpha:.82,...readPrefs('settings',{})}
 const app={canvas,settings,title,begin,resize,cam:spawn(1),g:null,book:readPrefs('book',{seen:[],met:[],ends:[],docs:[],skip:false})}
 let last=0,acc=0,auto=0,hud=0,frames=0,fps=0,fpsTime=0,settled=false,anim=0
+let touchDevice=navigator.maxTouchPoints>0
 function resize(){
  app.mobile=settings.touch
  document.body.classList.toggle('mobile',app.mobile)
- $('touch').style.setProperty('--u','clamp(34px,'+6.25*settings.size+'cqw,96px)')
- $('touch').style.setProperty('--alpha',settings.alpha)
- $('touch').hidden=!app.mobile||!app.g||app.g.observer||settled
+ const touch=$('touch')
+ touch.style.setProperty('--u','clamp(34px,'+6.25*settings.size+'cqw,96px)')
+ touch.style.setProperty('--alpha',settings.alpha)
+ // A touch-only player must always be able to reopen settings.
+ touch.hidden=!app.g||settled||(!app.mobile&&!touchDevice)
+ touch.classList.toggle('menu-only',!app.mobile)
+ touch.classList.toggle('observe',!!app.g?.observer)
 }
 function mode(game){
  close();reset();acc=0;toast('')
@@ -46,6 +51,7 @@ function act(a){
 }
 function action(key){
  const g=app.g,p=g.p
+ if(g.event||g.ending||g.p.hp<=0)return
  if(g.observer){ui.menu();return}
  if(key==='debug'&&g.debug)ui.go('デバッグ')
  if(key==='menu'||key==='pause')ui.menu()
@@ -63,7 +69,7 @@ function action(key){
  }
 }
 function simulate(g,delta){
- const paused=!overlay.hidden&&(!settings.active||g.observer||g.event)
+ const paused=g.event||(!overlay.hidden&&(!settings.active||g.observer))
  if(paused)return
  if(g.sleep){
   const t=g.seconds
@@ -127,7 +133,14 @@ function frame(ms){
  requestAnimationFrame(frame)
 }
 setup(app);controls(app,action)
-window.addEventListener("pointerdown",e=>{if(e.pointerType==="touch"&&readPrefs("settings",{}).touch==null){settings.touch=true;resize()}},{capture:true,once:true})
+function detectTouch(e){
+ if(e.pointerType!=='touch')return
+ window.removeEventListener('pointerdown',detectTouch,true)
+ touchDevice=true
+ if(readPrefs('settings',{}).touch==null)settings.touch=true
+ resize()
+}
+window.addEventListener('pointerdown',detectTouch,true)
 await Promise.all([preload(),document.fonts.load('16px Dot')])
 title()
 document.addEventListener('visibilitychange',()=>{last=performance.now()/1000;if(document.hidden)register(app)})

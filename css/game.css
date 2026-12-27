@@ -75,6 +75,8 @@ input[type=checkbox]{width:1.3em;height:1.3em}
 #touch button,#stick{pointer-events:auto;position:absolute;touch-action:none;border-radius:50%;background:#091722c7;border:2px solid #b6d1d6aa;display:grid;place-items:center;text-align:center;padding:0;font-size:calc(var(--u)*.28);width:var(--u);height:var(--u);right:calc(max(env(safe-area-inset-right),1.65cqw) + var(--x)*var(--u));bottom:calc(max(env(safe-area-inset-bottom),1.65cqw) + var(--y)*var(--u))}
 #stick{width:calc(var(--u)*2.41);height:calc(var(--u)*2.41);left:max(env(safe-area-inset-left),4cqw);bottom:max(env(safe-area-inset-bottom),4cqw);background:#0c192b64}
 #stick b{border-radius:50%;background:#afc3c6b2;width:39%;height:39%}
+#touch.observe button,#touch.menu-only #stick,#touch.menu-only button:not([data-action=menu]){display:none}
+#touch.menu-only button[data-action=menu]{bottom:max(env(safe-area-inset-bottom),2cqw)}
 #touch button:active{background:#a55241}
 body.mobile #caption{max-width:39%;font-size:max(12px,1.42cqw)}
 body.mobile #help{font-size:0}

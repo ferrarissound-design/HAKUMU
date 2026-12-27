@@ -62,6 +62,28 @@ async function run(engine,b){
  await page.locator('.contents button:enabled').first().click()
  await click('決定')
  assert.equal(await state(()=>hakumu.app.g.p.x),savedX)
+ if(engine==='chromium'){
+  await key('Tab');await click('セーブ')
+  const slot=await state(async()=> (await (await import('./src/core/save.js')).slots())['1'])
+  const data=JSON.parse(slot.data)
+  const upload=async()=>{
+   const chooser=page.waitForEvent('filechooser')
+   await click('JSON 読込')
+   const buffer=Buffer.from(JSON.stringify({...slot,data:JSON.stringify(data)}))
+   await (await chooser).setFiles({name:'slot.json',mimeType:'application/json',buffer})
+  }
+  data.event={id:0,title:'選択待ちの記録',text:'記録の復元',choices:[],effects:[]}
+  await upload()
+  await page.getByText('この記録は読み込めません。').waitFor()
+  assert.equal(await state(()=>hakumu.app.g.p.x),savedX)
+  data.event.choices=['確認'];data.event.effects=[{}]
+  await upload();await click('読み込む')
+  await page.getByText('選択待ちの記録').waitFor()
+  assert.equal(await state(()=>hakumu.app.g.seconds),data.seconds)
+  await click('確認')
+  await page.waitForFunction(s=>hakumu.app.g.seconds>s,data.seconds)
+  console.log('JSON import and paused event OK')
+ }
  await key('i');await shot('inventory')
  await key('Escape');await key('Escape')
  await key('m');await shot('map');await key('Escape');await key('Escape')
@@ -157,6 +179,21 @@ async function touch(engine,b){
  await page.getByText('所持品',{exact:true}).tap()
  await page.screenshot({path:out+'/portrait-'+engine+'.png'})
  assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth&&document.querySelector('.contents').scrollWidth<=document.querySelector('.contents').clientWidth))
+ const tap=name=>page.getByRole('button',{name,exact:true}).tap()
+ await tap('戻る')
+ for(const enabled of [false,true]){
+  await tap('設定')
+  await page.getByLabel('タッチ操作').tap()
+  await tap('戻る');await tap('再開')
+  assert.equal(await page.locator('#stick').isVisible(),enabled)
+  await tap('一覧')
+ }
+ await tap('タイトルへ');await tap('タイトルへ戻る')
+ await tap('観察モード');await tap('観察開始')
+ await page.locator('#stick').waitFor()
+ assert(!await page.getByRole('button',{name:'攻撃',exact:true}).isVisible())
+ await tap('観察メニュー');await tap('停止')
+ assert.equal(await page.evaluate(()=>hakumu.app.speed),0)
  await context.close()
  console.log(engine,'touch and rotation OK')
 }
