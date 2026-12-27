@@ -241,7 +241,7 @@ function accompany(g,n,dt){
  n.follow=(n.follow||0)-dt
  if(n.follow<=0||n.zone!==p.zone||n.order!==n.lastOrder){
   if(n.order==='撤退'){
-   n.party=false;Object.assign(n,spawn(1));n.path=[];n.next=g.time
+   n.party=false;n.order='ついてこい';Object.assign(n,spawn(1));n.path=[];n.next=g.time;n.stage='rest'
    return
   }
   if(n.zone!==p.zone||dist(n,p)>400)Object.assign(n,near(g,p))
@@ -250,14 +250,18 @@ function accompany(g,n,dt){
   n.reason=n.action===n.order?'探索隊の指示':'恐怖で指示に従えない'
   let goal=p
   if(n.action==='周囲を調べる')goal=spots.find(s=>dist(p,s)<108)
-  if(n.action==='救助')goal=g.npcs.find(b=>b!==n&&b.party&&b.hp<75&&alive(b))||p
+  if(n.action==='救助')goal=g.npcs.find(b=>b!==n&&b.party&&b.zone===n.zone&&b.hp<75&&alive(b))||p
   if(n.action==='逃走')goal=spawn(areaAt(n).id)
   n.path=goal&&dist(n,goal)>27&&n.action!=='待機'?path(n,goal):[]
-  if(n.action==='救助'&&dist(n,goal)<38&&goal.hp<86&&n.aidReady<=g.time&&g.base.food>0){
+  if(n.action==='救助'&&dist(n,goal)<38&&goal.hp<86&&n.aidReady<=g.time&&g.base.food>=1){
    g.base.food--;goal.hp=clamp(goal.hp+(n.skill==='治療'?20:8));n.aidReady=g.time+180
   }
  }
- if(dist(n,p)>20||n.action==='周囲を調べる')walk(n,Math.min(120*dt,Math.max(dist(n,p)-18,4)))
+ // Independent orders must be able to start even while standing beside the player.
+ const target=['救助','逃走','周囲を調べる'].includes(n.action)?n.path.at(-1):p
+ if(!target)return
+ const remaining=Math.hypot(target.x-n.x,target.y-n.y)
+ if(remaining>20)walk(n,Math.min(120*dt,remaining-18))
 }
 function step(g,n,dt){
  n.moving=false

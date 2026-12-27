@@ -84,7 +84,7 @@ export function talk(g,n,command,arg){
    case commands[9]:
     if(n.party){
      if(p.zone!==1)return '店に戻ってから別れよう。'
-     n.party=false;n.next=g.time;n.stage='rest';n.path=[]
+     n.party=false;n.order='ついてこい';n.next=g.time;n.stage='rest';n.path=[]
      return 'ここからは別行動だね。'
     }
     if(!g.started||g.laws[1])return '外には出られない。'
@@ -111,8 +111,12 @@ export function talk(g,n,command,arg){
    case commands[13]:{
     if(!available)return '品切れだよ。'
     const give=p.bag.tape?'tape':'water',get=give==='water'?'tape':'water'
-    if(!take(g,give))return '布テープと天然水なら交換できる。'
-    if(!add(g,get)){add(g,give);return '荷物に空きがないようだね。'}
+    // After losing a companion, even adding the offered item back can exceed capacity.
+    const trade={...g,p:{...p,bag:{...p.bag},dur:{...p.dur}}}
+    if(!take(trade,give))return '布テープと天然水なら交換できる。'
+    if(!add(trade,get))return '荷物に空きがないようだね。'
+    p.bag=trade.p.bag
+    n.cool[command]=g.time+120
     return items[give].name+'を受け取ったよ。はい、'+items[get].name+'。'
    }
    default:return n.line
@@ -120,6 +124,6 @@ export function talk(g,n,command,arg){
  }
  if(!n.said&&command===commands[0])n.said=voices[n.id][+g.started]
  else n.said=reply()
- if(available)n.cool[command]=g.time+120
+ if(available&&command!==commands[13])n.cool[command]=g.time+120
  return n.said
 }

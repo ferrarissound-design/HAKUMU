@@ -43,12 +43,14 @@ export function relay(g,a,b){
    actors=[target.id];type=a.traits.倫理観<50?'lie':'guess';confidence=Math.min(55,confidence)
   }
  }
- if(['theft','death'].includes(m.type)||text.includes('持ち出し')){
-  const target=g.npcs[actors[0]]
+ // The report type changes at each retelling. Keep its subject separate from free text.
+ const theft=m.type==='theft'||m.theft===true
+ const target=g.npcs[actors[0]]
+ if(target&&(theft||m.type==='death')){
   if(m.type==='death'&&b.relations[target.id]?.信頼>=65)affect(b,{悲しみ:36,絶望:25})
   else if(m.type!=='death')bond(b,target,{疑念:confidence/4,信頼:-confidence/7,敵意:confidence/8})
  }
- receive(b,{...m,via:[...m.via,b.id],actors,text,type,confidence,effect:{緊張:4}})
+ receive(b,{...m,via:[...m.via,b.id],actors,text,type,theft,confidence,effect:{緊張:4}})
  g.stats.rumours++
  return text
 }
@@ -147,18 +149,20 @@ export function vote(g,yes){
   const incumbent=g.npcs[g.leader]
   const loyalty=k!==8?0:incumbent===n?-100:40-(incumbent?n.relations[incumbent.id].信頼:n.trust)
   n.ballot=n.convinced||(policy+trust+personal+pressure+ties+coalition+loyalty-e.恐怖*.2+rand(g)*20>109)
-  n.convinced=false
   if(n.ballot)count++
   else if(by===-1)n.trust=clamp(n.trust-2)
   remember(g,n,topic+'に'+(n.ballot?'賛成':'反対'),[n.id,by],{},2)
  }
- for(const n of voters)delete n.ballot
+ for(const n of g.npcs){
+  delete n.ballot
+  n.convinced=false
+ }
  const total=voters.length+(yes==null?0:1),passed=count*2>total
  if(passed){
   if(k===4)for(const n of voters){g.base.food+=n.cache;n.cache=0}
   else if(k===5)g.leader=by
   else if(k===8)g.leader=voters.filter(n=>n.id!==g.leader).sort((a,b)=>b.traits.カリスマ性-a.traits.カリスマ性)[0]?.id??g.leader
-  else if(k===6)g.base.facilities.避難経路=1
+  else if(k===6)g.base.facilities.避難経路=Math.max(1,g.base.facilities.避難経路||0)
   else g.laws[k]=!g.laws[k]
  }
  const result=topic+'　賛成 '+count+'／'+total+(passed?'　可決'+(k in g.laws&&!g.laws[k]?'（解除）':''):'　否決')
