@@ -192,6 +192,8 @@ function repair(g,amount){
  if(g.npcs.some(n=>n.party&&n.skill==='修理'))amount+=4
  for(const id of [g.p.weapon,g.p.armor])if(id)g.p.dur[id]=Math.min(items[id].dur,g.p.dur[id]+amount)
 }
+// Food and water also exist on the base, but only donate() adds them to the stockpile.
+const baseEffects=new Set(['power','fuel','clean','safety','morale'])
 export function use(g,id){
  const p=g.p
  if(!p.bag[id])return '持っていません。'
@@ -211,10 +213,10 @@ export function use(g,id){
   repair(g,100)
  }else{
   if(!Object.keys(fx).length)return '工作・設備用の素材です。'
-  if(Object.keys(fx).some(key=>key in g.base)&&p.zone>17)return blocked
+  if(p.zone>17&&Object.keys(fx).some(key=>baseEffects.has(key)))return blocked
   if((fx.pack&&p.pack)||(fx.pouch&&p.pouch))return 'すでに使用中です。'
   for(const [key,n] of Object.entries(fx)){
-   const t=key in g.base?g.base:p
+   const t=baseEffects.has(key)?g.base:p
    t[key]=clamp((t[key]||0)+n)
   }
  }
@@ -222,13 +224,17 @@ export function use(g,id){
  sound(g,'item')
  return name+'を使用した。'
 }
-function supplies(g,needs,result){
+export function supplyError(g,needs,result){
  let remaining=weight(g)
  for(const [id,n] of Object.entries(needs)){
   if(!(g.p.bag[id]>=n))return items[id].name+'が不足しています。'
   remaining-=n*items[id].weight
  }
  if(result&&(remaining+items[result].weight>capacity(g)+1e-6||g.p.bag[result]>=items[result].max))return 'これ以上持てません。'
+}
+function supplies(g,needs,result){
+ const error=supplyError(g,needs,result)
+ if(error)return error
  for(const [id,n] of Object.entries(needs))take(g,id,n)
  sound(g,'item')
 }

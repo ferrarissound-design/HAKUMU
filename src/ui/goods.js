@@ -1,6 +1,6 @@
 import {activeQuests} from '../story/quests.js'
 import {
- items,recipes,facilities,weight,capacity,drop,store,withdraw,use,donate,craft,build,
+ items,recipes,facilities,weight,capacity,drop,store,withdraw,use,donate,craft,build,supplyError,
  rest,objectives,archive,truth,ration
 } from '../story/index.js'
 import {areas} from '../world/index.js'
@@ -103,7 +103,7 @@ export function goods(ui,g,page){
      btn('工作',()=>go('工作')),atBase?btn('拠点の倉庫',depot):null),
    sub('品物を選んで使用・装備・収納・廃棄。譲渡は会話から。')])
  case '工作':{
-  const ranked=recipes.map(({id,needs},i)=>({i,id,ready:Object.entries(needs).every(([k,v])=>hero.bag[k]>=v)}))
+  const ranked=recipes.map(({id,needs},i)=>({i,id,ready:!supplyError(g,needs,id)}))
   return panel(page,[load(),sub('作れる物を先に表示。品物を選んで材料を確認。'),
    grid(3,...ranked.sort((a,b)=>b.ready-a.ready).map(({id,i,ready})=>
     btn('',()=>recipe(i),ready?'accent':'',pic(id),items[id].name,sub(ready?'可':'－'))))])

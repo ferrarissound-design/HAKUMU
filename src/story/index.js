@@ -93,6 +93,7 @@ export function tickStory(g,dt,dm){
  p.hp=clamp(p.hp-risk*drain)
 }
 export function rest(g){
+ if(!g.started)return '買い物中は店内で休息できません。'
  if(g.p.zone>17)return '拠点内で休めます。'
  const {p,base:b}=g
  if(g.sleep)return '休息中です。'
@@ -114,9 +115,9 @@ function route(g,a){
   case 1:
    if(f.gap&&f.pumping&&!f.inlet){
     const protectedBy=b.facilities.バリケード*20+(f.vent?28:0)
-    const cost=86-protectedBy
+    const cost=Math.max(0,86-protectedBy)
     return ['床下の点呼','倉庫の隙間から声がする。地下で予備回路につないだポンプが、水と一緒に十二人をここまで押し流してきた。入口の床板を外せば引き上げられる。けれど、そのあと水をどう止める？',
-     ['全員を引き上げる　安全 −'+cost,{inlet:true,rescued:12,safety:-cost,water:-12,trust:9}],
+     ['全員を引き上げる　'+(cost?'安全 −'+cost:'安全度の低下なし'),{inlet:true,rescued:12,safety:-cost,water:-12,trust:9}],
      ['床板を固定する　見捨てる',{inlet:true,abandoned:12,morale:-58,trust:-29,safety:8}],
      ['電源を落とし、応援を待つ',{inlet:true,power:-100,fuel:-100,morale:-10}]]
    }
@@ -171,7 +172,10 @@ export function search(g,spot){
  }
  if(id%4===1){
   const scene=(id===5&&g.flags.basketDone?null:scenes[a])||route(g,a)
-  if(scene)present(g,id,scene)
+  // A false search marker here means the optional observation was taken.
+  // Reopen the main choice without granting the same reward again.
+  if((a===28||a===29)&&g.searched[id]===false)present(g,id,[...scene.slice(0,3),cancel])
+  else if(scene)present(g,id,scene)
   return scene?.[0]||'異変はない。'
  }
  const pool=g.loot[id]
