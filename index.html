@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050e16">
+<title>白霧 − HAKUMU −</title>
+<meta name="apple-mobile-web-app-title" content="白霧">
+<link rel="icon" type="image/png" sizes="16x16" href="./assets/icons/favicon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./css/game.css">
+</head>
+<body>
+<main id="stage">
+<canvas id="scene" width="640" height="360" aria-label="霧ヶ瀬市"></canvas>
+<section id="title">
+<h1><img src="./assets/logo.png" alt="白霧"><span>HAKUMU</span></h1>
+<div id="quote">霧の外には怪物がいる。<br>霧の内側には、人間がいる。</div>
+<nav id="start" aria-label="タイトル"></nav>
+<div id="help"><kbd>↑</kbd><kbd>↓</kbd> 選択　 <kbd>ENTER</kbd> 決定</div>
+<div id="version">1998.10　霧ヶ瀬市</div>
+</section>
+<div id="hud" hidden></div>
+<div id="touch" hidden></div>
+<div id="overlay" hidden></div>
+<div id="toast" role="status"></div>
+</main>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
